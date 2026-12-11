@@ -1,0 +1,26 @@
+# Downloaded datasets and KaggleHub cache
+/netslabs/kagglehub_cache/
+**/kagglehub_cache/
+/data/
+/datasets/
+
+# Python virtual environments and generated files
+/models/llm-env/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+
+# Archives and large model artifacts
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.h5
+*.hdf5
+*.onnx
