@@ -4,3 +4,5 @@ matplotlib
 numpy
 pandas
 scikit-learn
+groq
+python-dotenv

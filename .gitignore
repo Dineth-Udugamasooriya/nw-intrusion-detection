@@ -24,3 +24,6 @@ __pycache__/
 *.h5
 *.hdf5
 *.onnx
+
+# Environment and configuration files
+.env

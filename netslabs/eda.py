@@ -55,11 +55,13 @@ df = df.replace([np.inf, -np.inf], np.nan) # replace infinity values with NaN
 df = df.dropna(axis=1, how="all") # drop columns that are all NaN
 
 #try to convert non-numeric cilumns to numeric if possible (if 90% of the values can be converted to numeric)
+print("\nConverting non-numeric columns to numeric where possible...")
 for c in df.columns:
     if df[c].dtype == object and c not in (a.label_col, a.block_col):
         conv = pd.to_numeric(df[c], errors="coerce")
         if conv.notna().sum() >= 0.9 * df[c].notna().sum() and df[c].notna().any():
             df[c] = conv
+            print(f"Converted column {c} to numeric")
 
 drop = (set(a.drop_cols) | {a.label_col}) - set(a.keep_cols) # columns to drop (union of default drop columns and label column, minus any columns explicitly kept)
 feat_cols = [c for c in df.columns if c not in drop]
