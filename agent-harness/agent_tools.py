@@ -137,6 +137,7 @@ low_margin	    - Minimum acceptable difference between the top two class scores
 class Toolbox:
     def __init__(self, art_dir, split="test", knowledge_path=None, low_conf=0.6, low_margin=0.2):
         self.art_dir = art_dir
+        self.split = split
         self.low_conf, self.low_margin = low_conf, low_margin
 
         # load evaluation data
@@ -235,6 +236,40 @@ class Toolbox:
     def describe(self):
         return {"model_id": self.model_id, "classes": self.classes, "n_features": len(self.feature_cols),
                 "pool_size": len(self.table), "thresholds": {"low_conf": self.low_conf, "low_margin": self.low_margin}}
+
+    # evidence ids 
+    def evidence_index(self, name, r):
+        """Citable observations inside a tool result. `path` is a JSON pointer into the stored result, so every
+        evidence id can be resolved back to the exact returned data. Summaries describe only what is at `path`."""
+        def f1(x):
+            return "n/a" if x is None else f"{x:.1f}"
+        if name == "run_intrusion_detector":
+            pc = r["predicted_class"]
+            return [{"kind": "prediction", "path": "",
+                     "summary": f"detector {r['model_id']} predicted {pc} (score {r['class_scores'][pc]:.2f}, margin "
+                                f"{r['margin']:.2f} over {r['runner_up']}, low_confidence={r['low_confidence']})"}]
+        if name == "inspect_traffic":
+            ev = [{"kind": "record", "path": "/record_id",
+                   "summary": f"flow record row_id={r['record_id']['row_id']} uid={r['record_id'].get('uid')}"},
+                  {"kind": "categorical_values", "path": "/categorical_values",
+                   "summary": "observed " + ", ".join(f"{k}={v}" for k, v in r["categorical_values"].items())},
+                  {"kind": "benign_comparison", "path": "/most_deviating_numeric_features",
+                   "summary": f"{r['n_numeric_features_outside_benign_p01_p99']} of {r['n_numeric_features']} numeric "
+                              "features outside the benign p01-p99 range; most deviating: " +
+                              ", ".join(f"{x['feature']} (z={f1(x['z_vs_benign'])})" for x in r["most_deviating_numeric_features"][:3])}]
+            if "context_same_src_ip" in r:
+                c = r["context_same_src_ip"]
+                ev.append({"kind": "source_context", "path": "/context_same_src_ip",
+                           "summary": f"{c['n_flows']} pool flows from the same src_ip, {c['n_distinct_dst_ports']} distinct dst ports"})
+            return ev
+        if name == "explain_prediction":
+            top = ", ".join(f"{x['feature']} ({x['contribution']:+.3f})" for x in r["top_features"][:3])
+            return [{"kind": "explanation", "path": "",
+                     "summary": f"SHAP for class {r['target_class']} (score {r['target_class_score']:.2f}); top: {top}"}]
+        if name == "retrieve_security_knowledge":
+            return [{"kind": "passage", "path": f"/passages/{i}", "summary": f"{p['passage_id']}: {p['source_title']}"}
+                    for i, p in enumerate(r["passages"])]
+        return []
 
     # helpers
     def _row_id(self, row_id):
