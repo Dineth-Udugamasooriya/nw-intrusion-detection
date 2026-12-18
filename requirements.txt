@@ -6,3 +6,5 @@ pandas
 scikit-learn
 groq
 python-dotenv
+shap
+requests

@@ -87,7 +87,7 @@ else:
     sc = df[a.block_col] if a.block_col in df.columns else y
     idx_tr, tmp = train_test_split(idx, test_size=.4, stratify=sc, random_state=a.seed)
     idx_va, idx_te = train_test_split(tmp, test_size=.5, stratify=sc.iloc[tmp], random_state=a.seed)
-    split_kind = "stratified random on attack_type (rows are shuffled in the source; possible flow-level leakage)"
+    split_kind = "stratified random on attack_type"
 print("\nSplit:", split_kind, "| sizes", len(idx_tr), len(idx_va), len(idx_te))
 
 for nm, ix in [("train", idx_tr), ("val", idx_va), ("test", idx_te)]:
@@ -123,20 +123,20 @@ pre = ColumnTransformer([
     ("cat", OrdinalEncoder(handle_unknown="use_encoded_value", unknown_value=-1), cat_cols), # ordinal encoding for categorical features (unknown categories in val/test -> -1)
 ])
 
-'''Random Forest model'''
-model = Pipeline([
-    ("pre", pre), 
-    ("rf", RandomForestClassifier(
-        n_estimators=100, 
-        max_depth=20, 
-        min_samples_leaf=2,
-        class_weight="balanced", 
-        n_jobs=-1, 
-        random_state=a.seed
-        )
-    )
-    ])
-model.fit(Xtr, ytr)
+# '''Random Forest model'''
+# model = Pipeline([
+#     ("pre", pre), 
+#     ("rf", RandomForestClassifier(
+#         n_estimators=100, 
+#         max_depth=20, 
+#         min_samples_leaf=2,
+#         class_weight="balanced", 
+#         n_jobs=-1, 
+#         random_state=a.seed
+#         )
+#     )
+#     ])
+# model.fit(Xtr, ytr)
 
 
 '''Random Forest model with validation-based hyperparameter tuning'''
@@ -203,19 +203,22 @@ for nm, (Xs, ys) in {"val": (Xva, yva), "test": (Xte, yte)}.items():
     print(f"\n=== {nm} ===\n", classification_report(ys, pr, zero_division=0))
     print("labels:", sorted(keep)); print(confusion_matrix(ys, pr, labels=sorted(keep)))
 
-# # per-attack_type attack detection rate on the test set (recall of 'not benign')
-# if a.block_col in df.columns:
-#     pr = model.predict(Xte); bt = df[a.block_col].iloc[idx_te].values
-#     print("\nTest detection rate (predicted != benign) per", a.block_col)
-#     det = {}
-#     for t in sorted(set(bt)):
-#         m = bt == t
-#         if t == a.benign_label:
-#             det[t] = float((pr[m] != a.benign_label).mean()); tag = "false-positive rate"
-#         else:
-#             det[t] = float((pr[m] != a.benign_label).mean()); tag = "[UNSEEN in training]" if t in a.holdout_types else ""
-#         print(f"  {t}: {det[t]:.4f} (n={m.sum()}) {tag}")
-#     res["detection_rate_per_type"] = det
+print("\nSelected hyperparameters:", best_params)
+print(f"Best validation macro F1: {best_val_f1:.4f}")
+
+# per-attack_type attack detection rate on the test set (recall of 'not benign')
+if a.block_col in df.columns:
+    pr = model.predict(Xte); bt = df[a.block_col].iloc[idx_te].values
+    print("\nTest detection rate (predicted != benign) per", a.block_col)
+    det = {}
+    for t in sorted(set(bt)):
+        m = bt == t
+        if t == a.benign_label:
+            det[t] = float((pr[m] != a.benign_label).mean()); tag = "false-positive rate"
+        else:
+            det[t] = float((pr[m] != a.benign_label).mean()); tag = "[UNSEEN in training]" if t in a.holdout_types else ""
+        print(f"  {t}: {det[t]:.4f} (n={m.sum()}) {tag}")
+    res["detection_rate_per_type"] = det
 
 # # ---- 8. Artifacts for the agent (benign stats from TRAIN only) ----
 # ben = Xtr[ytr == a.benign_label][num_cols]

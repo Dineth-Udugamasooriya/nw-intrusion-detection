@@ -12,11 +12,27 @@ the agent; they exist only in the predictions file for offline scoring.
 """
 import hashlib, json, os, re
 import joblib, numpy as np, pandas as pd
+import shap
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 HIDDEN_COLS = {"true_label", "attack_type", "attack_category", "traffic_type"} # ground-truth labels never exposed to the agent
 KNOWLEDGE_DEFAULT = os.path.join(HERE, "knowledge_passages.jsonl")
 
+def result_hash(obj):
+    """SHA-256 of a canonical JSON serialisation; stored with every result so tampering is detectable."""
+    s = json.dumps(obj, sort_keys=True, separators=(",", ":"), ensure_ascii=False, default=str)
+    return hashlib.sha256(s.encode("utf-8")).hexdigest()
+
+
+def resolve_pointer(obj, ptr):
+    """Resolve a JSON pointer ('' = whole object, '/a/0/b' = nested value). Raises KeyError/IndexError/ValueError."""
+    if ptr in ("", None):
+        return obj
+    cur = obj
+    for part in ptr.lstrip("/").split("/"):
+        part = part.replace("~1", "/").replace("~0", "~")
+        cur = cur[int(part)] if isinstance(cur, list) else cur[part]
+    return cur
 
 class ToolError(Exception):
     """Expected, reportable failure (bad arguments, unknown record, nothing found)."""
@@ -144,10 +160,9 @@ class Toolbox:
         pred = pd.read_csv(f"{art_dir}/predictions_{split}.csv") # load predictions for the specified split
         feat = pd.read_csv(f"{art_dir}/features_{split}.csv") # load features for the specified split
 
-        self.truth = pred.set_index("row_id")[[c for c in ("true_label", "attack_type") if c in pred]]  # eval only (Ground truth labels for evaluation, not exposed to the agent)
-
         ids = pred[["row_id"] + [c for c in ("uid", "src_ip", "dst_ip") if c in pred]] # create the investigation dataset
-        self.table = ids.merge(feat, on="row_id", how="inner")
+        self.table = ids.merge(feat, on="row_id", how="inner") # This table contains the row_id, uid, src_ip, dst_ip, and all the features for each flow in the specified split
+        # !!! This table doesn't contain the ground-truth labels (true_label, attack_type, attack_category, traffic_type) as they are never exposed to the agent. They exist only in the predictions file for offline scoring.
         self.by_id = self.table.set_index("row_id", drop=False)
 
         self.model = joblib.load(f"{art_dir}/detector.joblib") # load the trained Random Forest model
@@ -253,7 +268,7 @@ class Toolbox:
                    "summary": f"flow record row_id={r['record_id']['row_id']} uid={r['record_id'].get('uid')}"},
                   {"kind": "categorical_values", "path": "/categorical_values",
                    "summary": "observed " + ", ".join(f"{k}={v}" for k, v in r["categorical_values"].items())},
-                  {"kind": "benign_comparison", "path": "/most_deviating_numeric_features",
+                  {"kind": "benign_comparison", "path": "",
                    "summary": f"{r['n_numeric_features_outside_benign_p01_p99']} of {r['n_numeric_features']} numeric "
                               "features outside the benign p01-p99 range; most deviating: " +
                               ", ".join(f"{x['feature']} (z={f1(x['z_vs_benign'])})" for x in r["most_deviating_numeric_features"][:3])}]
@@ -271,7 +286,7 @@ class Toolbox:
                     for i, p in enumerate(r["passages"])]
         return []
 
-    # helpers
+    # verifies that the row_id exists in the evaluation pool 
     def _row_id(self, row_id):
         if row_id not in self.by_id.index:
             raise ToolError(f"row_id {row_id} not found in the evaluation pool")
@@ -319,20 +334,25 @@ class Toolbox:
     '''
     def _inspect(self, row_id, include_context=True, top_k=8):
         rec = self.by_id.loc[self._row_id(row_id)]
-        comp = []
+
+        comp = [] # compare the flow's numeric features against the benign reference statistics (mean, std, p01, p50, p99)
+
         for f in self.num_cols:
-            r = self.ref.get(f)
-            v = rec[f]
+            r = self.ref.get(f) #benign reference statistics for the feature f
+            v = rec[f]          # particular flow's value for the feature f
             if r is None or pd.isna(v):
                 continue
+
+            # calculate the z-score of the flow's feature value against the benign reference statistics (mean and std)
             sd = r["std"]
             z = (float(v) - r["mean"]) / sd if sd and sd == sd and sd > 0 else None
+            
             comp.append({"feature": f, "value": float(v), "benign_median": r["p50"], "benign_p01": r["p01"],
                          "benign_p99": r["p99"], "z_vs_benign": z,
                          "outside_benign_p01_p99": bool(v < r["p01"] or v > r["p99"])})
 
         n_out = sum(c["outside_benign_p01_p99"] for c in comp)
-        comp.sort(key=lambda c: -abs(c["z_vs_benign"] or 0.0))
+        comp.sort(key=lambda c: -abs(c["z_vs_benign"] or 0.0)) # rank features by deviation from the benign reference (z-score)
 
         out = {"record_id": {"row_id": int(row_id), "uid": rec.get("uid"), "src_ip": rec.get("src_ip"),
                              "dst_ip": rec.get("dst_ip")},
@@ -341,7 +361,7 @@ class Toolbox:
                "most_deviating_numeric_features": comp[:top_k]}
 
         if include_context and "src_ip" in self.table:
-            same = self.table[self.table["src_ip"] == rec["src_ip"]]
+            same = self.table[self.table["src_ip"] == rec["src_ip"]] # a traffic pool of flows with the same source IP as the flow under investigation
             out["context_same_src_ip"] = {
                 "scope": "flows in the evaluation pool (a sample) with the same src_ip; counts are lower bounds",
                 "n_flows": int(len(same)), "n_distinct_dst_ports": int(same["dst_port"].nunique()),
@@ -369,37 +389,27 @@ class Toolbox:
         target = target_class or pred # select the target class to explain (default: the predicted class)
         ti = self.classes.index(target) #index of the target class in the model's class list
 
-        try:
-            import shap
-            if self._shap is None:
+        if self._shap is None:
                 self._shap = shap.TreeExplainer(self.rf)
 
-            Xt = self.pre.transform(X) # transform the input features using the preprocessing pipeline
-            sv = self._shap.shap_values(Xt)
+        Xt = self.pre.transform(X) # transform the input features using the preprocessing pipeline
+        sv = self._shap.shap_values(Xt)
 
-            sv = np.asarray(sv[ti]) if isinstance(sv, list) else np.asarray(sv)
-            contrib = sv[0, :, ti] if sv.ndim == 3 else sv[0] # contribution of each feature to the target class prediction
+        sv = np.asarray(sv[ti]) if isinstance(sv, list) else np.asarray(sv)
+        contrib = sv[0, :, ti] if sv.ndim == 3 else sv[0] # contribution of each feature to the target class prediction
 
-            ev = np.ravel(self._shap.expected_value)
-            base = float(ev[ti]) if ev.size > 1 else float(ev[0])
+        ev = np.ravel(self._shap.expected_value)
+        base = float(ev[ti]) if ev.size > 1 else float(ev[0])
 
-            names = [n.split("__", 1)[1] for n in self.pre.get_feature_names_out()] # get the original feature names 
-            method = "SHAP TreeExplainer (contributions in class-probability units; base + sum = predicted prob.)"
-
-        except ImportError:
-            names, contrib, base = list(X.columns), [], None
-            p0 = proba[ti]
-            for f in X.columns:
-                Xo = X.copy()
-                Xo[f] = np.nan if f in self.num_cols else "nan"
-                contrib.append(p0 - self.model.predict_proba(Xo)[0][ti])
-            method = "occlusion (feature replaced by training-imputation value; shap not installed)"
+        names = [n.split("__", 1)[1] for n in self.pre.get_feature_names_out()] # get the original feature names 
+        method = "SHAP TreeExplainer (contributions in class-probability units; base + sum = predicted prob.)"
 
         contrib = np.asarray(contrib, dtype=float)
         order = np.argsort(-np.abs(contrib))[:top_k]
         top = [{"feature": names[i], "value": X.iloc[0][names[i]],
                 "contribution": float(contrib[i]), "effect": "supports" if contrib[i] > 0 else "opposes"}
                for i in order]
+
         return {"row_id": row_id, "target_class": target, "detector_predicted_class": pred,
                 "target_class_score": float(proba[ti]), "method": method, "base_value": base,
                 "top_features": top}
