@@ -1,0 +1,9 @@
+[
+ {
+  "case_id": "standard-0",
+  "scenario": "standard",
+  "row_id": 241160,
+  "truth": "benign",
+  "truth_subtype": "benign"
+ }
+]

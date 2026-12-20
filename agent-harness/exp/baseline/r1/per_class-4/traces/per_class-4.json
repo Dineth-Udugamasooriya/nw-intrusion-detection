@@ -1,0 +1,802 @@
+{
+ "schema_version": "trace-v2",
+ "investigation_id": "5967368116a0",
+ "started_at": "2026-12-20T18:42:54.114+00:00",
+ "finished_at": "2026-12-20T18:46:10.728+00:00",
+ "case": {
+  "case_id": "per_class-4",
+  "scenario": "per_class",
+  "row_id": 19165
+ },
+ "config": {
+  "budget": {
+   "max_tool_calls": 10,
+   "max_llm_calls": 14,
+   "max_total_tokens": 24000,
+   "max_seconds": 600.0,
+   "max_failures_per_tool": 2,
+   "max_invalid_actions": 3,
+   "max_final_rejections": 2,
+   "max_result_chars": 3500
+  },
+  "required_tools": [
+   "run_intrusion_detector",
+   "inspect_traffic",
+   "explain_prediction",
+   "retrieve_security_knowledge"
+  ],
+  "faults": {},
+  "backend": {
+   "backend": "openai_compatible",
+   "provider": "Groq",
+   "base_url": "https://api.groq.com/openai/v1",
+   "model": "qwen/qwen3.8-27b",
+   "temperature": 0.0,
+   "max_tokens": 1200,
+   "seed": 0,
+   "json_mode": false,
+   "min_interval_s": 0.0,
+   "max_retries": 5,
+   "extra_body": {
+    "reasoning_effort": "none"
+   },
+   "tpm_limit": 7000,
+   "rpm_limit": 9
+  },
+  "toolbox": {
+   "model_id": "rf-1c0c033097",
+   "classes": [
+    "benign",
+    "bruteforce",
+    "dos",
+    "probe"
+   ],
+   "n_features": 20,
+   "pool_size": 63065,
+   "thresholds": {
+    "low_conf": 0.6,
+    "low_margin": 0.2
+   }
+  },
+  "prompt_version": "v2",
+  "code_sha256": {
+   "agent_harness.py": "6de888e446578473",
+   "agent_tools.py": "217efa6c7bef0b42"
+  }
+ },
+ "system_prompt": "You are a network-security investigation agent supporting a 5G O-RAN security analyst.\nOBJECTIVE: An intrusion-detection alert was raised on one network flow. Decide whether the flow is benign or an intrusion and, if an intrusion, which attack family it belongs to (classes: benign|bruteforce|dos|probe). Justify the decision only with evidence returned by your tools.\n\nTOOLS (one call per turn):\n{\"name\": \"run_intrusion_detector\", \"description\": \"Run the trained intrusion detector (Random Forest on Zeek flow features) on one flow. Returns predicted class, per-class scores, margin to the runner-up class, a low_confidence flag and the model id.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"inspect_traffic\", \"description\": \"Retrieve the flow record and compute statistics: observed feature values vs the benign reference (training data) and aggregate stats of other pool flows from the same source IP.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"include_context\": {\"type\": \"boolean\", \"default\": true, \"description\": \"add same-source-IP aggregate statistics\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8, \"description\": \"number of most-deviating features to return\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"explain_prediction\", \"description\": \"Local SHAP explanation of the detector for one flow and one target class (default: its predicted class). Use target_class to explain a competing class.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"target_class\": {\"type\": \"string\", \"enum\": [\"benign\", \"bruteforce\", \"dos\", \"probe\"], \"description\": \"class to explain\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8}}, \"required\": [\"row_id\"]}\n{\"name\": \"retrieve_security_knowledge\", \"description\": \"Search the local collection of security guidance (MITRE ATT&CK, Zeek docs, Nmap docs, NIST, RFCs). Returns passages with passage_id, source title and URL. Use short keyword queries describing the observed behaviour.\", \"args\": {\"query\": {\"type\": \"string\", \"description\": \"keywords\"}, \"k\": {\"type\": \"integer\", \"default\": 3}}, \"required\": [\"query\"]}\n\nHOW TO WORK\n- You choose the tool order, the arguments and any follow-up calls, using what earlier results showed.\n- A standard investigation needs at least one successful call to every tool above; do not give a final answer before that.\n- Evidence can be incomplete or conflicting (for example low_confidence from the detector, or detector class not matching traffic statistics or security guidance). In that case make additional, purposeful calls (for example explain the runner-up class with target_class, or search guidance for the competing hypothesis). If the conflict remains unresolved, use verdict \"insufficient_evidence\" instead of guessing.\n- The detector was trained on a limited set of attack variants and can be wrong on unseen ones.\n- If a tool result has ok=false, read the error, fix the arguments and retry, or continue without that tool. Never invent tool results.\n- Limits: at most 10 tool calls and 14 turns.\n\nOUTPUT: reply with exactly ONE JSON object and nothing else.\nTool call: {\"thought\": \"<=40 words\", \"action\": \"tool\", \"tool\": \"<tool name>\", \"args\": {...}}\nFinal answer: {\"thought\": \"...\", \"action\": \"final\", \"assessment\": {\"verdict\": \"<benign|bruteforce|dos|probe|insufficient_evidence>\", \"confidence\": \"low|medium|high\", \"summary\": \"<=80 words\", \"evidence\": [{\"evidence_id\": \"c2.E3\", \"finding\": \"specific observation restated from that evidence item\"}], \"conflicts\": [\"...\"], \"limitations\": [\"...\"], \"recommended_action\": \"...\"}}\nEvery evidence item must cite an evidence_id that appears in the \"evidence\" list of a TOOL_RESULT you received, and its finding must restate values that are in that returned result. Do not cite anything you did not receive.",
+ "steps": [
+  {
+   "type": "llm",
+   "seconds": 0.33,
+   "prompt_tokens": 990,
+   "completion_tokens": 52,
+   "raw": "{\"thought\": \"Start by running the intrusion detector on the flagged flow to get the predicted class and confidence.\", \"action\": \"tool\", \"tool\": \"run_intrusion_detector\", \"args\": {\"row_id\": 19165}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_21e59ac2de",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 0.33
+  },
+  {
+   "type": "tool",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 19165
+   },
+   "seconds": 0.0734,
+   "evidence_ids": [
+    "c1.E1"
+   ],
+   "t": 0.404
+  },
+  {
+   "type": "llm",
+   "seconds": 0.571,
+   "prompt_tokens": 1282,
+   "completion_tokens": 63,
+   "raw": "{\"thought\": \"Detector strongly predicts bruteforce. Now inspect the traffic record and feature deviations to verify.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 19165, \"include_context\": true, \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_a1293f40b5",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 0.976
+  },
+  {
+   "type": "tool",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 19165,
+    "include_context": true,
+    "top_k": 8
+   },
+   "seconds": 0.0103,
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ],
+   "t": 0.987
+  },
+  {
+   "type": "llm",
+   "seconds": 0.556,
+   "prompt_tokens": 2525,
+   "completion_tokens": 111,
+   "raw": "{\"thought\": \"Traffic stats look mostly benign (only 1 feature outside benign range, ftp service, short duration). The source IP has 18674 flows to 5057 ports - that's a lot, suggesting scanning/probing. Let me explain the bruteforce prediction and also check probe.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 19165, \"target_class\": \"bruteforce\", \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_424cb89518",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 1.543
+  },
+  {
+   "type": "tool",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 19165,
+    "target_class": "bruteforce",
+    "top_k": 8
+   },
+   "seconds": 0.4013,
+   "evidence_ids": [
+    "c3.E1"
+   ],
+   "t": 1.944
+  },
+  {
+   "type": "llm",
+   "seconds": 65.109,
+   "prompt_tokens": 3050,
+   "completion_tokens": 103,
+   "raw": "{\"thought\": \"The bruteforce explanation is driven by dst_port=21 (FTP), small bytes, short duration. But the source IP context (18674 flows, 5057 ports) strongly suggests scanning/probing. Let me explain the probe class to compare.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 19165, \"target_class\": \"probe\", \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_21e59ac2de",
+    "http_retries": 0,
+    "wait_s": 59.218
+   },
+   "t": 67.054
+  },
+  {
+   "type": "tool",
+   "call_id": "c4",
+   "tool": "explain_prediction",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 19165,
+    "target_class": "probe",
+    "top_k": 8
+   },
+   "seconds": 0.3264,
+   "evidence_ids": [
+    "c4.E1"
+   ],
+   "t": 67.381
+  },
+  {
+   "type": "llm",
+   "seconds": 60.62,
+   "prompt_tokens": 3571,
+   "completion_tokens": 71,
+   "raw": "{\"thought\": \"Probe class is strongly opposed. The detector is confident on bruteforce. Let me search security knowledge for FTP brute force characteristics to validate.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"FTP brute force login attempts port 21\", \"k\": 3}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_a1293f40b5",
+    "http_retries": 0,
+    "wait_s": 59.872
+   },
+   "t": 128.001
+  },
+  {
+   "type": "tool",
+   "call_id": "c5",
+   "tool": "retrieve_security_knowledge",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "query": "FTP brute force login attempts port 21",
+    "k": 3
+   },
+   "seconds": 0.0022,
+   "evidence_ids": [
+    "c5.E1",
+    "c5.E2",
+    "c5.E3"
+   ],
+   "t": 128.004
+  },
+  {
+   "type": "llm",
+   "seconds": 68.609,
+   "prompt_tokens": 4205,
+   "completion_tokens": 775,
+   "raw": "{\"thought\": \"MITRE T1110 confirms FTP brute force = many short-lived sessions from same source to same auth port. The source IP has 18674 flows but to 5057 distinct ports (not same port), which is more like scanning. However, the individual flow itself (FTP, short, small bytes, SF) matches brute force pattern. The detector is confident. The source context is ambiguous - many flows to many ports could be a scanning host that also does brute force. The single flow evidence supports bruteforce. I have enough evidence.\", \"action\": \"final\", \"assessment\": {\"verdict\": \"bruteforce\", \"confidence\": \"medium\", \"summary\": \"Detector predicts bruteforce with score 1.00 (margin 1.00, not low confidence). The flow is a short (2.5s) TCP/FTP session to port 21 with small byte counts (src 26, dst 76) and SF state, matching MITRE T1110 brute-force signature of short-lived sessions to an auth service. Only 1 of 16 features is outside the benign p01-p99 range. Source IP shows 18674 flows to 5057 ports, which is broad and could also indicate scanning, but the individual flow's FTP/short/small-byte profile aligns with brute force.\", \"evidence\": [{\"evidence_id\": \"c1.E1\", \"finding\": \"Detector rf-1c0c033097 predicted bruteforce with score 1.00, margin 1.00 over benign, low_confidence=False.\"}, {\"evidence_id\": \"c2.E2\", \"finding\": \"Flow is proto=tcp, service=ftp, conn_state=SF, history=ShAdtDTaFf.\"}, {\"evidence_id\": \"c2.E3\", \"finding\": \"Only 1 of 16 numeric features outside benign p01-p99 range; most deviating src_port z=0.9, is_file_transfered z=-0.9.\"}, {\"evidence_id\": \"c2.E4\", \"finding\": \"Same src_ip has 18674 pool flows to 5057 distinct dst ports and 596 dst IPs.\"}, {\"evidence_id\": \"c3.E1\", \"finding\": \"SHAP for bruteforce: top contributors dst_port (+0.168), dst_bytes (+0.100), history (+0.098), all supporting.\"}, {\"evidence_id\": \"c5.E1\", \"finding\": \"MITRE T1110: brute force network evidence is many similar short-lived sessions from same source to same auth service port (SSH, FTP).\"}], \"conflicts\": [\"Source IP context (18674 flows, 5057 ports) is broad and could suggest scanning/probing rather than focused brute force on one service, but the individual flow's FTP/short/small-byte profile and detector confidence support bruteforce.\"], \"limitations\": [\"Detector trained on limited attack variants; source-IP aggregate stats are lower bounds from a sample pool.\", \"Single-flow features are close to benign range (only 1 feature outside p01-p99), so per-flow signal is weak.\"], \"recommended_action\": \"Correlate with other flows from 172.31.0.134 to port 21 to confirm repeated FTP login attempts; if confirmed, block the source and audit FTP credentials. Otherwise treat as a scanning host and apply rate limiting.\"}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_a1293f40b5",
+    "http_retries": 2,
+    "wait_s": 66.196
+   },
+   "t": 196.613
+  }
+ ],
+ "calls": [
+  {
+   "call_id": "c1",
+   "investigation_id": "5967368116a0",
+   "tool": "run_intrusion_detector",
+   "args": {
+    "row_id": 19165
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:42:54.444+00:00",
+   "ended_at": "2026-12-20T18:42:54.518+00:00",
+   "duration_s": 0.0734,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 19165,
+    "model_id": "rf-1c0c033097",
+    "model": "RandomForestClassifier on Zeek flow features (no IPs/uid/timestamps)",
+    "predicted_class": "bruteforce",
+    "class_scores": {
+     "benign": 0.0,
+     "bruteforce": 1.0,
+     "dos": 0.0,
+     "probe": 0.0
+    },
+    "runner_up": "benign",
+    "margin": 1.0,
+    "attack_score": 1.0,
+    "low_confidence": false,
+    "thresholds": {
+     "min_top_score": 0.6,
+     "min_margin": 0.2
+    }
+   },
+   "result_sha256": "c5d07f4df8501c6c5a4b950b2a40d8e35738897c5408452630524ccd1b159667",
+   "evidence_ids": [
+    "c1.E1"
+   ]
+  },
+  {
+   "call_id": "c2",
+   "investigation_id": "5967368116a0",
+   "tool": "inspect_traffic",
+   "args": {
+    "row_id": 19165,
+    "include_context": true,
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:42:55.090+00:00",
+   "ended_at": "2026-12-20T18:42:55.100+00:00",
+   "duration_s": 0.0103,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "record_id": {
+     "row_id": 19165,
+     "uid": "CfrvF7RWFI3F2iUf8",
+     "src_ip": "172.31.0.134",
+     "dst_ip": "192.168.0.10"
+    },
+    "categorical_values": {
+     "proto": "tcp",
+     "service": "ftp",
+     "conn_state": "SF",
+     "history": "ShAdtDTaFf"
+    },
+    "n_numeric_features_outside_benign_p01_p99": 1,
+    "n_numeric_features": 16,
+    "most_deviating_numeric_features": [
+     {
+      "feature": "src_port",
+      "value": 52933.0,
+      "benign_median": 41641.0,
+      "benign_p01": 5353.0,
+      "benign_p99": 62888.4,
+      "z_vs_benign": 0.893206,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "is_file_transfered",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.870106,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "is_GET_mthd",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.855753,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "http_trans_depth",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 175.0,
+      "z_vs_benign": -0.611285,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "ip_proto",
+      "value": 6.0,
+      "benign_median": 6.0,
+      "benign_p01": 6.0,
+      "benign_p99": 17.0,
+      "z_vs_benign": -0.513044,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_port",
+      "value": 21.0,
+      "benign_median": 80.0,
+      "benign_p01": 53.0,
+      "benign_p99": 21114.0,
+      "z_vs_benign": -0.34907,
+      "outside_benign_p01_p99": true
+     },
+     {
+      "feature": "duration",
+      "value": 2.500859,
+      "benign_median": 16.517246,
+      "benign_p01": 0.0,
+      "benign_p99": 513.86547,
+      "z_vs_benign": -0.244554,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 1000.0,
+      "benign_median": 6456.0,
+      "benign_p01": 0.0,
+      "benign_p99": 239109139.0,
+      "z_vs_benign": -0.204962,
+      "outside_benign_p01_p99": false
+     }
+    ],
+    "context_same_src_ip": {
+     "scope": "flows in the evaluation pool (a sample) with the same src_ip; counts are lower bounds",
+     "n_flows": 18674,
+     "n_distinct_dst_ports": 5057,
+     "n_distinct_dst_ips": 596,
+     "conn_state_share": {
+      "REJ": 0.429,
+      "SF": 0.272,
+      "S0": 0.156
+     },
+     "service_share": {
+      "nan": 0.712,
+      "http": 0.165,
+      "ssl": 0.051
+     },
+     "proto_share": {
+      "tcp": 0.804,
+      "udp": 0.194,
+      "icmp": 0.002
+     },
+     "median_duration": 0.000321,
+     "median_src_bytes": 0.0,
+     "median_dst_bytes": 0.0,
+     "median_src_pkts": 2.0,
+     "example_row_ids": [
+      136400,
+      214392,
+      125120,
+      169551,
+      276405
+     ]
+    }
+   },
+   "result_sha256": "9d3b0a882ba670f4774534f049d65374a4c9673d39d796d1b938c922589258b5",
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ]
+  },
+  {
+   "call_id": "c3",
+   "investigation_id": "5967368116a0",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 19165,
+    "target_class": "bruteforce",
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:42:55.657+00:00",
+   "ended_at": "2026-12-20T18:42:56.058+00:00",
+   "duration_s": 0.4013,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 19165,
+    "target_class": "bruteforce",
+    "detector_predicted_class": "bruteforce",
+    "target_class_score": 1.0,
+    "method": "SHAP TreeExplainer (contributions in class-probability units; base + sum = predicted prob.)",
+    "base_value": 0.249872,
+    "top_features": [
+     {
+      "feature": "dst_port",
+      "value": 21,
+      "contribution": 0.168092,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_bytes",
+      "value": 76.0,
+      "contribution": 0.099816,
+      "effect": "supports"
+     },
+     {
+      "feature": "history",
+      "value": "ShAdtDTaFf",
+      "contribution": 0.098087,
+      "effect": "supports"
+     },
+     {
+      "feature": "conn_state",
+      "value": "SF",
+      "contribution": 0.084041,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_bytes",
+      "value": 26.0,
+      "contribution": 0.066467,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 1000,
+      "contribution": 0.048087,
+      "effect": "supports"
+     },
+     {
+      "feature": "duration",
+      "value": 2.500859,
+      "contribution": 0.046099,
+      "effect": "supports"
+     },
+     {
+      "feature": "service",
+      "value": "ftp",
+      "contribution": 0.037659,
+      "effect": "supports"
+     }
+    ]
+   },
+   "result_sha256": "67e8ed4efdb233469bb20f4fe9a9c4e4bbbf8ce7acd234aafdbe74574592116a",
+   "evidence_ids": [
+    "c3.E1"
+   ]
+  },
+  {
+   "call_id": "c4",
+   "investigation_id": "5967368116a0",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 19165,
+    "target_class": "probe",
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:44:01.168+00:00",
+   "ended_at": "2026-12-20T18:44:01.494+00:00",
+   "duration_s": 0.3264,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 19165,
+    "target_class": "probe",
+    "detector_predicted_class": "bruteforce",
+    "target_class_score": 0.0,
+    "method": "SHAP TreeExplainer (contributions in class-probability units; base + sum = predicted prob.)",
+    "base_value": 0.250214,
+    "top_features": [
+     {
+      "feature": "duration",
+      "value": 2.500859,
+      "contribution": -0.036079,
+      "effect": "opposes"
+     },
+     {
+      "feature": "conn_state",
+      "value": "SF",
+      "contribution": -0.034816,
+      "effect": "opposes"
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 1000,
+      "contribution": -0.033277,
+      "effect": "opposes"
+     },
+     {
+      "feature": "dst_bytes",
+      "value": 76.0,
+      "contribution": -0.022193,
+      "effect": "opposes"
+     },
+     {
+      "feature": "dst_port",
+      "value": 21,
+      "contribution": -0.021015,
+      "effect": "opposes"
+     },
+     {
+      "feature": "dst_pkts",
+      "value": 16,
+      "contribution": -0.020518,
+      "effect": "opposes"
+     },
+     {
+      "feature": "src_ip_bytes",
+      "value": 796,
+      "contribution": -0.019367,
+      "effect": "opposes"
+     },
+     {
+      "feature": "src_pkts",
+      "value": 14,
+      "contribution": -0.015827,
+      "effect": "opposes"
+     }
+    ]
+   },
+   "result_sha256": "577ce5a1935e6bdaeb01023991896e8a9a2d8c668e9d2b22f546edac093aabce",
+   "evidence_ids": [
+    "c4.E1"
+   ]
+  },
+  {
+   "call_id": "c5",
+   "investigation_id": "5967368116a0",
+   "tool": "retrieve_security_knowledge",
+   "args": {
+    "query": "FTP brute force login attempts port 21",
+    "k": 3
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:45:02.115+00:00",
+   "ended_at": "2026-12-20T18:45:02.118+00:00",
+   "duration_s": 0.0022,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "query": "FTP brute force login attempts port 21",
+    "retrieval": "TF-IDF (1-2 grams) cosine similarity over local passages",
+    "passages": [
+     {
+      "passage_id": "K06",
+      "score": 0.294085,
+      "source_title": "MITRE ATT&CK T1110: Brute Force",
+      "url": "https://attack.mitre.org/techniques/T1110/",
+      "text": "When credentials are unknown, adversaries may repeatedly guess passwords against an account. Remote services such as SSH and FTP are common targets. Network evidence is a large number of similar short-lived sessions from the same source to the same authentication service port."
+     },
+     {
+      "passage_id": "K16",
+      "score": 0.15666,
+      "source_title": "NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)",
+      "url": "https://www.kaggle.com/datasets/netslabdemo/netslab-5g-oran-idd",
+      "text": "The dataset was collected on a 5G O-RAN testbed. Benign traffic includes video streaming, downloads, browsing and iPerf3 sessions. Attack categories are DoS, DDoS, probe (port scanning, OS fingerprinting), brute force (SSH, FTP) and web attacks. Flow-level features are extracted with Zeek from packet captures taken at the O-CU."
+     },
+     {
+      "passage_id": "K04",
+      "score": 0.050506,
+      "source_title": "Nmap Reference Guide: UDP Scan",
+      "url": "https://nmap.org/book/scan-methods-udp-scan.html",
+      "text": "A UDP scan sends UDP datagrams to target ports. A closed port normally answers with an ICMP port-unreachable message, while an open port usually stays silent, so scans produce many tiny one-way UDP flows with little or no response data. Because replies are often rate limited, UDP scans are slow and easy to confuse with other low-volume traffic."
+     }
+    ]
+   },
+   "result_sha256": "2a73ebcbcde61888bf80dbc1a3050f6516802c26eabcdecc5f54804fbbcb786c",
+   "evidence_ids": [
+    "c5.E1",
+    "c5.E2",
+    "c5.E3"
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "c1.E1",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "kind": "prediction",
+   "path": "",
+   "summary": "detector rf-1c0c033097 predicted bruteforce (score 1.00, margin 1.00 over benign, low_confidence=False)"
+  },
+  {
+   "evidence_id": "c2.E1",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "record",
+   "path": "/record_id",
+   "summary": "flow record row_id=19165 uid=CfrvF7RWFI3F2iUf8"
+  },
+  {
+   "evidence_id": "c2.E2",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "categorical_values",
+   "path": "/categorical_values",
+   "summary": "observed proto=tcp, service=ftp, conn_state=SF, history=ShAdtDTaFf"
+  },
+  {
+   "evidence_id": "c2.E3",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "benign_comparison",
+   "path": "",
+   "summary": "1 of 16 numeric features outside the benign p01-p99 range; most deviating: src_port (z=0.9), is_file_transfered (z=-0.9), is_GET_mthd (z=-0.9)"
+  },
+  {
+   "evidence_id": "c2.E4",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "source_context",
+   "path": "/context_same_src_ip",
+   "summary": "18674 pool flows from the same src_ip, 5057 distinct dst ports"
+  },
+  {
+   "evidence_id": "c3.E1",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "kind": "explanation",
+   "path": "",
+   "summary": "SHAP for class bruteforce (score 1.00); top: dst_port (+0.168), dst_bytes (+0.100), history (+0.098)"
+  },
+  {
+   "evidence_id": "c4.E1",
+   "call_id": "c4",
+   "tool": "explain_prediction",
+   "kind": "explanation",
+   "path": "",
+   "summary": "SHAP for class probe (score 0.00); top: duration (-0.036), conn_state (-0.035), dst_ip_bytes (-0.033)"
+  },
+  {
+   "evidence_id": "c5.E1",
+   "call_id": "c5",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/0",
+   "summary": "K06: MITRE ATT&CK T1110: Brute Force"
+  },
+  {
+   "evidence_id": "c5.E2",
+   "call_id": "c5",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/1",
+   "summary": "K16: NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)"
+  },
+  {
+   "evidence_id": "c5.E3",
+   "call_id": "c5",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/2",
+   "summary": "K04: Nmap Reference Guide: UDP Scan"
+  }
+ ],
+ "result": {
+  "investigation_id": "5967368116a0",
+  "case_id": "per_class-4",
+  "row_id": 19165,
+  "scenario": "per_class",
+  "status": "completed",
+  "incomplete_reason": null,
+  "missing_required_tools": [],
+  "generated_by": "agent",
+  "assessment": {
+   "verdict": "bruteforce",
+   "confidence": "medium",
+   "summary": "Detector predicts bruteforce with score 1.00 (margin 1.00, not low confidence). The flow is a short (2.5s) TCP/FTP session to port 21 with small byte counts (src 26, dst 76) and SF state, matching MITRE T1110 brute-force signature of short-lived sessions to an auth service. Only 1 of 16 features is outside the benign p01-p99 range. Source IP shows 18674 flows to 5057 ports, which is broad and could also indicate scanning, but the individual flow's FTP/short/small-byte profile aligns with brute force.",
+   "evidence": [
+    {
+     "evidence_id": "c1.E1",
+     "call_id": "c1",
+     "finding": "Detector rf-1c0c033097 predicted bruteforce with score 1.00, margin 1.00 over benign, low_confidence=False."
+    },
+    {
+     "evidence_id": "c2.E2",
+     "call_id": "c2",
+     "finding": "Flow is proto=tcp, service=ftp, conn_state=SF, history=ShAdtDTaFf."
+    },
+    {
+     "evidence_id": "c2.E3",
+     "call_id": "c2",
+     "finding": "Only 1 of 16 numeric features outside benign p01-p99 range; most deviating src_port z=0.9, is_file_transfered z=-0.9."
+    },
+    {
+     "evidence_id": "c2.E4",
+     "call_id": "c2",
+     "finding": "Same src_ip has 18674 pool flows to 5057 distinct dst ports and 596 dst IPs."
+    },
+    {
+     "evidence_id": "c3.E1",
+     "call_id": "c3",
+     "finding": "SHAP for bruteforce: top contributors dst_port (+0.168), dst_bytes (+0.100), history (+0.098), all supporting."
+    },
+    {
+     "evidence_id": "c5.E1",
+     "call_id": "c5",
+     "finding": "MITRE T1110: brute force network evidence is many similar short-lived sessions from same source to same auth service port (SSH, FTP)."
+    }
+   ],
+   "conflicts": [
+    "Source IP context (18674 flows, 5057 ports) is broad and could suggest scanning/probing rather than focused brute force on one service, but the individual flow's FTP/short/small-byte profile and detector confidence support bruteforce."
+   ],
+   "limitations": [
+    "Detector trained on limited attack variants; source-IP aggregate stats are lower bounds from a sample pool.",
+    "Single-flow features are close to benign range (only 1 feature outside p01-p99), so per-flow signal is weak."
+   ],
+   "recommended_action": "Correlate with other flows from 172.31.0.134 to port 21 to confirm repeated FTP login attempts; if confirmed, block the source and audit FTP credentials. Otherwise treat as a scanning host and apply rate limiting."
+  },
+  "metrics": {
+   "llm_calls": 6,
+   "tool_calls": 5,
+   "tool_failures": 0,
+   "cache_hits": 0,
+   "invalid_actions": 0,
+   "final_rejections": 0,
+   "prompt_tokens": 15623,
+   "completion_tokens": 1175,
+   "llm_seconds": 195.795,
+   "tool_seconds": 0.8136,
+   "wait_seconds": 185.286,
+   "wall_seconds": 196.614,
+   "total_tokens": 16798
+  }
+ }
+}

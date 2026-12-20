@@ -1,0 +1,142 @@
+{
+ "investigation_id": "1974dd03719a",
+ "case_id": "per_class-12",
+ "row_id": 33820,
+ "scenario": "per_class",
+ "status": "completed",
+ "incomplete_reason": null,
+ "missing_required_tools": [],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "probe",
+  "confidence": "high",
+  "summary": "Flow 33820 is a network service discovery / port-scan probe. Detector predicts probe with score 0.998 (margin 0.997, not low-confidence). Traffic is a TCP SYN that was rejected (conn_state=REJ, history=Sr) with near-zero payload (src_bytes=0, dst_bytes=0, duration 0.000127s). The same source IP (172.16.0.2) opened 11624 flows to 5131 distinct destination ports, matching the scan signature.",
+  "evidence": [
+   {
+    "evidence_id": "c1.E1",
+    "call_id": "c1",
+    "finding": "Detector rf-1c0c033097 predicted probe with score 0.998469, margin 0.997233 over runner-up dos, low_confidence=False."
+   },
+   {
+    "evidence_id": "c2.E2",
+    "call_id": "c2",
+    "finding": "Observed proto=tcp, conn_state=REJ, history=Sr (SYN sent, RST received, handshake not completed)."
+   },
+   {
+    "evidence_id": "c2.E3",
+    "call_id": "c2",
+    "finding": "0 of 16 numeric features outside benign p01-p99; most deviating src_port z=1.1, is_file_transfered z=-0.9, is_GET_mthd z=-0.9."
+   },
+   {
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "11624 pool flows from same src_ip 172.16.0.2 across 5131 distinct dst ports; REJ share 0.463, median duration 0.000617s, median src/dst bytes 0."
+   },
+   {
+    "evidence_id": "c3.E1",
+    "call_id": "c3",
+    "finding": "SHAP for probe: top supporting features dst_port (+0.090), conn_state REJ (+0.085), src_ip_bytes (+0.078), history Sr (+0.071), src_bytes/dst_bytes 0 (+0.066/+0.065)."
+   },
+   {
+    "evidence_id": "c4.E1",
+    "call_id": "c4",
+    "finding": "Nmap SYN Scan: a RST reply marks a port closed; scan traffic is dominated by rejected or never-completed connections."
+   },
+   {
+    "evidence_id": "c4.E2",
+    "call_id": "c4",
+    "finding": "MITRE T1046: scanning shows as one source opening many short connections to many destination ports, most carrying almost no payload."
+   }
+  ],
+  "conflicts": [],
+  "limitations": [
+   "Detector trained on a limited set of attack variants; same-source-IP pool stats are lower bounds from a sample.",
+   "No payload/protocol-level inspection beyond Zeek flow features."
+  ],
+  "recommended_action": "Treat 172.16.0.2 as a scanning host: rate-limit or block its outbound connections, alert on the 5131-port sweep, and correlate with other hosts to confirm scope of the discovery activity."
+ },
+ "metrics": {
+  "llm_calls": 5,
+  "tool_calls": 4,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 11489,
+  "completion_tokens": 1027,
+  "llm_seconds": 124.158,
+  "tool_seconds": 0.4914,
+  "wait_seconds": 119.294,
+  "wall_seconds": 124.654,
+  "total_tokens": 12516
+ },
+ "trace_path": "exp/baseline/r1/per_class-12/traces/per_class-12.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "probe",
+ "correct": true,
+ "energy": {
+  "setup": {
+   "duration_s": 0.357,
+   "energy_j": 4.9315,
+   "cpu_energy_j": 1.4089,
+   "ram_energy_j": 3.5226,
+   "mean_cpu_power_w": 3.9459,
+   "mean_ram_power_w": 9.866,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 124.688,
+   "energy_j": 1254.9426,
+   "cpu_energy_j": 8.3311,
+   "ram_energy_j": 1246.6115,
+   "mean_cpu_power_w": 0.0668,
+   "mean_ram_power_w": 9.998,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.348,
+   "peak_rss_mb": 706.6,
+   "rss_start_mb": 257.6,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 2.105,
+   "peak_rss_mb": 863.7,
+   "rss_start_mb": 695.8,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

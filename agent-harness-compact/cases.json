@@ -1,0 +1,81 @@
+[
+ {
+  "case_id": "standard-0",
+  "scenario": "standard",
+  "row_id": 241160,
+  "truth": "benign",
+  "truth_subtype": "benign"
+ },
+ {
+  "case_id": "standard-1",
+  "scenario": "standard",
+  "row_id": 5337,
+  "truth": "bruteforce",
+  "truth_subtype": "ftp"
+ },
+ {
+  "case_id": "standard-2",
+  "scenario": "standard",
+  "row_id": 185996,
+  "truth": "dos",
+  "truth_subtype": "syn"
+ },
+ {
+  "case_id": "conflict-0",
+  "scenario": "conflict",
+  "row_id": 93189,
+  "truth": "probe",
+  "truth_subtype": "portscan_tcp"
+ },
+ {
+  "case_id": "conflict-1",
+  "scenario": "conflict",
+  "row_id": 240765,
+  "truth": "benign",
+  "truth_subtype": "benign"
+ },
+ {
+  "case_id": "conflict-2",
+  "scenario": "conflict",
+  "row_id": 1188,
+  "truth": "bruteforce",
+  "truth_subtype": "ftp"
+ },
+ {
+  "case_id": "tool_failure_transient-0",
+  "scenario": "tool_failure_transient",
+  "row_id": 296508,
+  "truth": "benign",
+  "truth_subtype": "benign",
+  "faults": {
+   "explain_prediction": 1
+  }
+ },
+ {
+  "case_id": "tool_failure_permanent-0",
+  "scenario": "tool_failure_permanent",
+  "row_id": 247125,
+  "truth": "benign",
+  "truth_subtype": "benign",
+  "faults": {
+   "explain_prediction": 99
+  }
+ },
+ {
+  "case_id": "invalid_input-0",
+  "scenario": "invalid_input",
+  "row_id": 999999999,
+  "truth": null,
+  "truth_subtype": null
+ },
+ {
+  "case_id": "budget-0",
+  "scenario": "budget",
+  "row_id": 247043,
+  "truth": "benign",
+  "truth_subtype": "benign",
+  "budget": {
+   "max_tool_calls": 2
+  }
+ }
+]

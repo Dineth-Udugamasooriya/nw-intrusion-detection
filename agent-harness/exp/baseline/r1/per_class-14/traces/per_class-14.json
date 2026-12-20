@@ -1,0 +1,901 @@
+{
+ "schema_version": "trace-v2",
+ "investigation_id": "7ea75416a772",
+ "started_at": "2026-12-20T18:32:03.516+00:00",
+ "finished_at": "2026-12-20T18:36:10.037+00:00",
+ "case": {
+  "case_id": "per_class-14",
+  "scenario": "per_class",
+  "row_id": 73161
+ },
+ "config": {
+  "budget": {
+   "max_tool_calls": 10,
+   "max_llm_calls": 14,
+   "max_total_tokens": 24000,
+   "max_seconds": 600.0,
+   "max_failures_per_tool": 2,
+   "max_invalid_actions": 3,
+   "max_final_rejections": 2,
+   "max_result_chars": 3500
+  },
+  "required_tools": [
+   "run_intrusion_detector",
+   "inspect_traffic",
+   "explain_prediction",
+   "retrieve_security_knowledge"
+  ],
+  "faults": {},
+  "backend": {
+   "backend": "openai_compatible",
+   "provider": "Groq",
+   "base_url": "https://api.groq.com/openai/v1",
+   "model": "qwen/qwen3.8-27b",
+   "temperature": 0.0,
+   "max_tokens": 1200,
+   "seed": 0,
+   "json_mode": false,
+   "min_interval_s": 0.0,
+   "max_retries": 5,
+   "extra_body": {
+    "reasoning_effort": "none"
+   },
+   "tpm_limit": 7000,
+   "rpm_limit": 9
+  },
+  "toolbox": {
+   "model_id": "rf-1c0c033097",
+   "classes": [
+    "benign",
+    "bruteforce",
+    "dos",
+    "probe"
+   ],
+   "n_features": 20,
+   "pool_size": 63065,
+   "thresholds": {
+    "low_conf": 0.6,
+    "low_margin": 0.2
+   }
+  },
+  "prompt_version": "v2",
+  "code_sha256": {
+   "agent_harness.py": "6de888e446578473",
+   "agent_tools.py": "217efa6c7bef0b42"
+  }
+ },
+ "system_prompt": "You are a network-security investigation agent supporting a 5G O-RAN security analyst.\nOBJECTIVE: An intrusion-detection alert was raised on one network flow. Decide whether the flow is benign or an intrusion and, if an intrusion, which attack family it belongs to (classes: benign|bruteforce|dos|probe). Justify the decision only with evidence returned by your tools.\n\nTOOLS (one call per turn):\n{\"name\": \"run_intrusion_detector\", \"description\": \"Run the trained intrusion detector (Random Forest on Zeek flow features) on one flow. Returns predicted class, per-class scores, margin to the runner-up class, a low_confidence flag and the model id.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"inspect_traffic\", \"description\": \"Retrieve the flow record and compute statistics: observed feature values vs the benign reference (training data) and aggregate stats of other pool flows from the same source IP.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"include_context\": {\"type\": \"boolean\", \"default\": true, \"description\": \"add same-source-IP aggregate statistics\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8, \"description\": \"number of most-deviating features to return\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"explain_prediction\", \"description\": \"Local SHAP explanation of the detector for one flow and one target class (default: its predicted class). Use target_class to explain a competing class.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"target_class\": {\"type\": \"string\", \"enum\": [\"benign\", \"bruteforce\", \"dos\", \"probe\"], \"description\": \"class to explain\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8}}, \"required\": [\"row_id\"]}\n{\"name\": \"retrieve_security_knowledge\", \"description\": \"Search the local collection of security guidance (MITRE ATT&CK, Zeek docs, Nmap docs, NIST, RFCs). Returns passages with passage_id, source title and URL. Use short keyword queries describing the observed behaviour.\", \"args\": {\"query\": {\"type\": \"string\", \"description\": \"keywords\"}, \"k\": {\"type\": \"integer\", \"default\": 3}}, \"required\": [\"query\"]}\n\nHOW TO WORK\n- You choose the tool order, the arguments and any follow-up calls, using what earlier results showed.\n- A standard investigation needs at least one successful call to every tool above; do not give a final answer before that.\n- Evidence can be incomplete or conflicting (for example low_confidence from the detector, or detector class not matching traffic statistics or security guidance). In that case make additional, purposeful calls (for example explain the runner-up class with target_class, or search guidance for the competing hypothesis). If the conflict remains unresolved, use verdict \"insufficient_evidence\" instead of guessing.\n- The detector was trained on a limited set of attack variants and can be wrong on unseen ones.\n- If a tool result has ok=false, read the error, fix the arguments and retry, or continue without that tool. Never invent tool results.\n- Limits: at most 10 tool calls and 14 turns.\n\nOUTPUT: reply with exactly ONE JSON object and nothing else.\nTool call: {\"thought\": \"<=40 words\", \"action\": \"tool\", \"tool\": \"<tool name>\", \"args\": {...}}\nFinal answer: {\"thought\": \"...\", \"action\": \"final\", \"assessment\": {\"verdict\": \"<benign|bruteforce|dos|probe|insufficient_evidence>\", \"confidence\": \"low|medium|high\", \"summary\": \"<=80 words\", \"evidence\": [{\"evidence_id\": \"c2.E3\", \"finding\": \"specific observation restated from that evidence item\"}], \"conflicts\": [\"...\"], \"limitations\": [\"...\"], \"recommended_action\": \"...\"}}\nEvery evidence item must cite an evidence_id that appears in the \"evidence\" list of a TOOL_RESULT you received, and its finding must restate values that are in that returned result. Do not cite anything you did not receive.",
+ "steps": [
+  {
+   "type": "llm",
+   "seconds": 0.46,
+   "prompt_tokens": 991,
+   "completion_tokens": 52,
+   "raw": "{\"thought\": \"Start by running the intrusion detector on the flagged flow to get the predicted class and confidence.\", \"action\": \"tool\", \"tool\": \"run_intrusion_detector\", \"args\": {\"row_id\": 73161}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_424cb89518",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 0.46
+  },
+  {
+   "type": "tool",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 73161
+   },
+   "seconds": 0.0362,
+   "evidence_ids": [
+    "c1.E1"
+   ],
+   "t": 0.497
+  },
+  {
+   "type": "llm",
+   "seconds": 0.408,
+   "prompt_tokens": 1313,
+   "completion_tokens": 65,
+   "raw": "{\"thought\": \"Detector predicts bruteforce with high confidence. Now inspect the traffic features to verify against benign reference.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 73161, \"include_context\": true, \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_424cb89518",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 0.905
+  },
+  {
+   "type": "tool",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 73161,
+    "include_context": true,
+    "top_k": 8
+   },
+   "seconds": 0.0065,
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ],
+   "t": 0.912
+  },
+  {
+   "type": "llm",
+   "seconds": 0.552,
+   "prompt_tokens": 2502,
+   "completion_tokens": 102,
+   "raw": "{\"thought\": \"Traffic stats show 0 features outside benign range, 303 flows from same src_ip to only 2 dst ports - looks like normal bulk traffic, not bruteforce. Let me explain the detector's bruteforce prediction to understand what drove it.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 73161, \"target_class\": \"bruteforce\", \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_424cb89518",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 1.464
+  },
+  {
+   "type": "tool",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 73161,
+    "target_class": "bruteforce",
+    "top_k": 8
+   },
+   "seconds": 0.5883,
+   "evidence_ids": [
+    "c3.E1"
+   ],
+   "t": 2.053
+  },
+  {
+   "type": "llm",
+   "seconds": 59.97,
+   "prompt_tokens": 3032,
+   "completion_tokens": 74,
+   "raw": "{\"thought\": \"SHAP shows small byte/packet counts and short duration drove bruteforce. Let me explain the runner-up benign class to compare.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 73161, \"target_class\": \"benign\", \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_424cb89518",
+    "http_retries": 0,
+    "wait_s": 59.017
+   },
+   "t": 62.022
+  },
+  {
+   "type": "tool",
+   "call_id": "c4",
+   "tool": "explain_prediction",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 73161,
+    "target_class": "benign",
+    "top_k": 8
+   },
+   "seconds": 0.3374,
+   "evidence_ids": [
+    "c4.E1"
+   ],
+   "t": 62.36
+  },
+  {
+   "type": "llm",
+   "seconds": 60.521,
+   "prompt_tokens": 3524,
+   "completion_tokens": 82,
+   "raw": "{\"thought\": \"Both classes share features; the difference is subtle. Let me search security guidance for what distinguishes bruteforce from benign bulk traffic on port 8080.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"brute force login attempts repeated short connections port 8080\", \"k\": 3}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_21e59ac2de",
+    "http_retries": 0,
+    "wait_s": 59.861
+   },
+   "t": 122.882
+  },
+  {
+   "type": "tool",
+   "call_id": "c5",
+   "tool": "retrieve_security_knowledge",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "query": "brute force login attempts repeated short connections port 8080",
+    "k": 3
+   },
+   "seconds": 0.0021,
+   "evidence_ids": [
+    "c5.E1",
+    "c5.E2",
+    "c5.E3"
+   ],
+   "t": 122.884
+  },
+  {
+   "type": "llm",
+   "seconds": 61.174,
+   "prompt_tokens": 4174,
+   "completion_tokens": 192,
+   "raw": "{\"thought\": \"Key insight: 303 flows from same src_ip to only 2 dst ports, all TCP, 98.7% SF state, median duration 0.000363s, median src_bytes 290, dst_bytes 127. This matches MITRE T1110 brute force pattern: 'large number of similar short-lived sessions from the same source to the same authentication service port'. The flow itself is one of many similar short connections. Port 8080 could be a web login service. The detector's bruteforce prediction aligns with the aggregate pattern. Let me verify by checking if this matches the brute force signature more specifically.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"brute force SSH FTP many short sessions same source same port flow features\", \"k\": 3}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_424cb89518",
+    "http_retries": 0,
+    "wait_s": 60.196
+   },
+   "t": 184.058
+  },
+  {
+   "type": "tool",
+   "call_id": "c6",
+   "tool": "retrieve_security_knowledge",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "query": "brute force SSH FTP many short sessions same source same port flow features",
+    "k": 3
+   },
+   "seconds": 0.002,
+   "evidence_ids": [
+    "c6.E1",
+    "c6.E2",
+    "c6.E3"
+   ],
+   "t": 184.061
+  },
+  {
+   "type": "llm",
+   "seconds": 62.458,
+   "prompt_tokens": 4934,
+   "completion_tokens": 824,
+   "raw": "{\"thought\": \"The evidence is consistent: detector predicts bruteforce (0.81, margin 0.63, not low confidence); SHAP shows small byte/packet counts and short duration support bruteforce; aggregate context shows 303 flows from same src_ip to only 2 dst ports, 98.7% SF, median duration 0.000363s, median src_bytes 290, dst_bytes 127 \u2014 matching MITRE T1110 'large number of similar short-lived sessions from the same source to the same authentication service port'. This is NOT probe (which would target many different ports). The flow is one instance of a brute-force campaign. Verdict: bruteforce, high confidence.\", \"action\": \"final\", \"assessment\": {\"verdict\": \"bruteforce\", \"confidence\": \"high\", \"summary\": \"Flow 73161 is one of 303 similar short-lived TCP sessions from src_ip 172.31.0.136 to only 2 destination ports (incl. 8080), with median duration 0.000363s and small payloads (src 290B, dst 127B), 98.7% clean-closed (SF). This matches MITRE T1110 brute-force signature of many similar short sessions to the same service port. Detector agrees (bruteforce 0.81, margin 0.63).\", \"evidence\": [{\"evidence_id\": \"c1.E1\", \"finding\": \"Detector rf-1c0c033097 predicted bruteforce with score 0.81, margin 0.63 over benign, low_confidence=False.\"}, {\"evidence_id\": \"c2.E4\", \"finding\": \"303 pool flows from the same src_ip, only 2 distinct dst ports, 98.7% SF conn_state, median duration 0.000363s, median src_bytes 290, median dst_bytes 127.\"}, {\"evidence_id\": \"c2.E3\", \"finding\": \"0 of 16 numeric features outside benign p01-p99 range; most deviating dst_port z=1.7 (value 8080).\"}, {\"evidence_id\": \"c3.E1\", \"finding\": \"SHAP for bruteforce: top supporting features dst_bytes (+0.106), dst_pkts (+0.090), src_bytes (+0.077), conn_state SF (+0.073), short duration (+0.041).\"}, {\"evidence_id\": \"c6.E1\", \"finding\": \"MITRE ATT&CK T1110: brute force network evidence is a large number of similar short-lived sessions from the same source to the same authentication service port.\"}], \"conflicts\": [\"Individual flow features are all within benign p01-p99 range (c2.E3), so the flow alone looks benign; the intrusion signal comes from the aggregate same-source pattern (c2.E4).\"], \"limitations\": [\"Aggregate stats are from an evaluation-pool sample (lower bounds); true campaign size may be larger.\", \"dst_port 8080 is not a classic SSH/FTP auth port, so the targeted service is inferred rather than confirmed.\", \"Detector was trained on a limited set of attack variants.\"], \"recommended_action\": \"Block or rate-limit src_ip 172.31.0.136 toward dst 172.31.0.130:8080, enable account lockout / MFA on the service, and review the full 303-flow campaign for credential-guessing patterns.\"}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_424cb89518",
+    "http_retries": 0,
+    "wait_s": 60.196
+   },
+   "t": 246.519
+  }
+ ],
+ "calls": [
+  {
+   "call_id": "c1",
+   "investigation_id": "7ea75416a772",
+   "tool": "run_intrusion_detector",
+   "args": {
+    "row_id": 73161
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:32:03.976+00:00",
+   "ended_at": "2026-12-20T18:32:04.013+00:00",
+   "duration_s": 0.0362,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 73161,
+    "model_id": "rf-1c0c033097",
+    "model": "RandomForestClassifier on Zeek flow features (no IPs/uid/timestamps)",
+    "predicted_class": "bruteforce",
+    "class_scores": {
+     "benign": 0.177365,
+     "bruteforce": 0.808767,
+     "dos": 0.009101,
+     "probe": 0.004767
+    },
+    "runner_up": "benign",
+    "margin": 0.631402,
+    "attack_score": 0.822635,
+    "low_confidence": false,
+    "thresholds": {
+     "min_top_score": 0.6,
+     "min_margin": 0.2
+    }
+   },
+   "result_sha256": "e12e5029bed9f2e549783275d4de4c2ca5d5251ccc92f74a5b8ab6d400b3825b",
+   "evidence_ids": [
+    "c1.E1"
+   ]
+  },
+  {
+   "call_id": "c2",
+   "investigation_id": "7ea75416a772",
+   "tool": "inspect_traffic",
+   "args": {
+    "row_id": 73161,
+    "include_context": true,
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:32:04.421+00:00",
+   "ended_at": "2026-12-20T18:32:04.428+00:00",
+   "duration_s": 0.0065,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "record_id": {
+     "row_id": 73161,
+     "uid": "ChwPp7291PcFNks6J7",
+     "src_ip": "172.31.0.136",
+     "dst_ip": "172.31.0.130"
+    },
+    "categorical_values": {
+     "proto": "tcp",
+     "service": null,
+     "conn_state": "SF",
+     "history": "ShADTadtTFf"
+    },
+    "n_numeric_features_outside_benign_p01_p99": 0,
+    "n_numeric_features": 16,
+    "most_deviating_numeric_features": [
+     {
+      "feature": "dst_port",
+      "value": 8080.0,
+      "benign_median": 80.0,
+      "benign_p01": 53.0,
+      "benign_p99": 21114.0,
+      "z_vs_benign": 1.746339,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "src_port",
+      "value": 57548.0,
+      "benign_median": 41641.0,
+      "benign_p01": 5353.0,
+      "benign_p99": 62888.4,
+      "z_vs_benign": 1.100862,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "is_file_transfered",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.870106,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "is_GET_mthd",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.855753,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "http_trans_depth",
+      "value": 1.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 175.0,
+      "z_vs_benign": -0.59202,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "ip_proto",
+      "value": 6.0,
+      "benign_median": 6.0,
+      "benign_p01": 6.0,
+      "benign_p99": 17.0,
+      "z_vs_benign": -0.513044,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "duration",
+      "value": 0.000343,
+      "benign_median": 16.517246,
+      "benign_p01": 0.0,
+      "benign_p99": 513.86547,
+      "z_vs_benign": -0.263037,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 1809.0,
+      "benign_median": 6456.0,
+      "benign_p01": 0.0,
+      "benign_p99": 239109139.0,
+      "z_vs_benign": -0.204942,
+      "outside_benign_p01_p99": false
+     }
+    ],
+    "context_same_src_ip": {
+     "scope": "flows in the evaluation pool (a sample) with the same src_ip; counts are lower bounds",
+     "n_flows": 303,
+     "n_distinct_dst_ports": 2,
+     "n_distinct_dst_ips": 2,
+     "conn_state_share": {
+      "SF": 0.987,
+      "OTH": 0.013
+     },
+     "service_share": {
+      "nan": 1.0
+     },
+     "proto_share": {
+      "tcp": 1.0
+     },
+     "median_duration": 0.000363,
+     "median_src_bytes": 290.0,
+     "median_dst_bytes": 127.0,
+     "median_src_pkts": 33.0,
+     "example_row_ids": [
+      233690,
+      57543,
+      12154,
+      115603,
+      300665
+     ]
+    }
+   },
+   "result_sha256": "a42594b1b8ce8fc22bf2f2e32775d79012f501c740edf0738215fdb408e05725",
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ]
+  },
+  {
+   "call_id": "c3",
+   "investigation_id": "7ea75416a772",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 73161,
+    "target_class": "bruteforce",
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:32:04.980+00:00",
+   "ended_at": "2026-12-20T18:32:05.569+00:00",
+   "duration_s": 0.5883,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 73161,
+    "target_class": "bruteforce",
+    "detector_predicted_class": "bruteforce",
+    "target_class_score": 0.808767,
+    "method": "SHAP TreeExplainer (contributions in class-probability units; base + sum = predicted prob.)",
+    "base_value": 0.249872,
+    "top_features": [
+     {
+      "feature": "dst_bytes",
+      "value": 127.0,
+      "contribution": 0.106278,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_pkts",
+      "value": 27,
+      "contribution": 0.090083,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_bytes",
+      "value": 290.0,
+      "contribution": 0.076893,
+      "effect": "supports"
+     },
+     {
+      "feature": "conn_state",
+      "value": "SF",
+      "contribution": 0.072524,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 1809,
+      "contribution": 0.071462,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_port",
+      "value": 57548,
+      "contribution": -0.054098,
+      "effect": "opposes"
+     },
+     {
+      "feature": "src_ip_bytes",
+      "value": 2610,
+      "contribution": 0.04193,
+      "effect": "supports"
+     },
+     {
+      "feature": "duration",
+      "value": 0.000343,
+      "contribution": 0.040877,
+      "effect": "supports"
+     }
+    ]
+   },
+   "result_sha256": "9fb2e527b8f107222e33d0b07f359e2422e30736933aed69502b726f599ea70e",
+   "evidence_ids": [
+    "c3.E1"
+   ]
+  },
+  {
+   "call_id": "c4",
+   "investigation_id": "7ea75416a772",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 73161,
+    "target_class": "benign",
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:33:05.539+00:00",
+   "ended_at": "2026-12-20T18:33:05.876+00:00",
+   "duration_s": 0.3374,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 73161,
+    "target_class": "benign",
+    "detector_predicted_class": "bruteforce",
+    "target_class_score": 0.177365,
+    "method": "SHAP TreeExplainer (contributions in class-probability units; base + sum = predicted prob.)",
+    "base_value": 0.249987,
+    "top_features": [
+     {
+      "feature": "conn_state",
+      "value": "SF",
+      "contribution": 0.048669,
+      "effect": "supports"
+     },
+     {
+      "feature": "http_trans_depth",
+      "value": 1,
+      "contribution": -0.040896,
+      "effect": "opposes"
+     },
+     {
+      "feature": "duration",
+      "value": 0.000343,
+      "contribution": -0.039761,
+      "effect": "opposes"
+     },
+     {
+      "feature": "src_port",
+      "value": 57548,
+      "contribution": 0.038055,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_pkts",
+      "value": 27,
+      "contribution": -0.033442,
+      "effect": "opposes"
+     },
+     {
+      "feature": "service",
+      "value": "nan",
+      "contribution": -0.030938,
+      "effect": "opposes"
+     },
+     {
+      "feature": "history",
+      "value": "ShADTadtTFf",
+      "contribution": 0.030163,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_bytes",
+      "value": 127.0,
+      "contribution": 0.01847,
+      "effect": "supports"
+     }
+    ]
+   },
+   "result_sha256": "9dc8de8906fc1610eb1591fe2c929d9b43d8fc8ce82fb7834957d47c31c9d50b",
+   "evidence_ids": [
+    "c4.E1"
+   ]
+  },
+  {
+   "call_id": "c5",
+   "investigation_id": "7ea75416a772",
+   "tool": "retrieve_security_knowledge",
+   "args": {
+    "query": "brute force login attempts repeated short connections port 8080",
+    "k": 3
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:34:06.398+00:00",
+   "ended_at": "2026-12-20T18:34:06.400+00:00",
+   "duration_s": 0.0021,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "query": "brute force login attempts repeated short connections port 8080",
+    "retrieval": "TF-IDF (1-2 grams) cosine similarity over local passages",
+    "passages": [
+     {
+      "passage_id": "K06",
+      "score": 0.227504,
+      "source_title": "MITRE ATT&CK T1110: Brute Force",
+      "url": "https://attack.mitre.org/techniques/T1110/",
+      "text": "When credentials are unknown, adversaries may repeatedly guess passwords against an account. Remote services such as SSH and FTP are common targets. Network evidence is a large number of similar short-lived sessions from the same source to the same authentication service port."
+     },
+     {
+      "passage_id": "K01",
+      "score": 0.135765,
+      "source_title": "MITRE ATT&CK T1046: Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/",
+      "text": "Adversaries may scan remote hosts to learn which network services are listening, so they can pick targets for later steps. In flow data this usually shows up as one source opening many short connections to many different destination ports or hosts, most of them carrying almost no payload."
+     },
+     {
+      "passage_id": "K16",
+      "score": 0.105758,
+      "source_title": "NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)",
+      "url": "https://www.kaggle.com/datasets/netslabdemo/netslab-5g-oran-idd",
+      "text": "The dataset was collected on a 5G O-RAN testbed. Benign traffic includes video streaming, downloads, browsing and iPerf3 sessions. Attack categories are DoS, DDoS, probe (port scanning, OS fingerprinting), brute force (SSH, FTP) and web attacks. Flow-level features are extracted with Zeek from packet captures taken at the O-CU."
+     }
+    ]
+   },
+   "result_sha256": "b519a741a4105920d605d0367cfa48808d160b3bd9e95ab1e487db666df03918",
+   "evidence_ids": [
+    "c5.E1",
+    "c5.E2",
+    "c5.E3"
+   ]
+  },
+  {
+   "call_id": "c6",
+   "investigation_id": "7ea75416a772",
+   "tool": "retrieve_security_knowledge",
+   "args": {
+    "query": "brute force SSH FTP many short sessions same source same port flow features",
+    "k": 3
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:35:07.575+00:00",
+   "ended_at": "2026-12-20T18:35:07.577+00:00",
+   "duration_s": 0.002,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "query": "brute force SSH FTP many short sessions same source same port flow features",
+    "retrieval": "TF-IDF (1-2 grams) cosine similarity over local passages",
+    "passages": [
+     {
+      "passage_id": "K06",
+      "score": 0.361999,
+      "source_title": "MITRE ATT&CK T1110: Brute Force",
+      "url": "https://attack.mitre.org/techniques/T1110/",
+      "text": "When credentials are unknown, adversaries may repeatedly guess passwords against an account. Remote services such as SSH and FTP are common targets. Network evidence is a large number of similar short-lived sessions from the same source to the same authentication service port."
+     },
+     {
+      "passage_id": "K16",
+      "score": 0.248676,
+      "source_title": "NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)",
+      "url": "https://www.kaggle.com/datasets/netslabdemo/netslab-5g-oran-idd",
+      "text": "The dataset was collected on a 5G O-RAN testbed. Benign traffic includes video streaming, downloads, browsing and iPerf3 sessions. Attack categories are DoS, DDoS, probe (port scanning, OS fingerprinting), brute force (SSH, FTP) and web attacks. Flow-level features are extracted with Zeek from packet captures taken at the O-CU."
+     },
+     {
+      "passage_id": "K01",
+      "score": 0.089327,
+      "source_title": "MITRE ATT&CK T1046: Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/",
+      "text": "Adversaries may scan remote hosts to learn which network services are listening, so they can pick targets for later steps. In flow data this usually shows up as one source opening many short connections to many different destination ports or hosts, most of them carrying almost no payload."
+     }
+    ]
+   },
+   "result_sha256": "f06f5d2805fbf68778739f65cdb5f3a538481a1eebbc01cbb8befc688a4b89d7",
+   "evidence_ids": [
+    "c6.E1",
+    "c6.E2",
+    "c6.E3"
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "c1.E1",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "kind": "prediction",
+   "path": "",
+   "summary": "detector rf-1c0c033097 predicted bruteforce (score 0.81, margin 0.63 over benign, low_confidence=False)"
+  },
+  {
+   "evidence_id": "c2.E1",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "record",
+   "path": "/record_id",
+   "summary": "flow record row_id=73161 uid=ChwPp7291PcFNks6J7"
+  },
+  {
+   "evidence_id": "c2.E2",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "categorical_values",
+   "path": "/categorical_values",
+   "summary": "observed proto=tcp, service=None, conn_state=SF, history=ShADTadtTFf"
+  },
+  {
+   "evidence_id": "c2.E3",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "benign_comparison",
+   "path": "",
+   "summary": "0 of 16 numeric features outside the benign p01-p99 range; most deviating: dst_port (z=1.7), src_port (z=1.1), is_file_transfered (z=-0.9)"
+  },
+  {
+   "evidence_id": "c2.E4",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "source_context",
+   "path": "/context_same_src_ip",
+   "summary": "303 pool flows from the same src_ip, 2 distinct dst ports"
+  },
+  {
+   "evidence_id": "c3.E1",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "kind": "explanation",
+   "path": "",
+   "summary": "SHAP for class bruteforce (score 0.81); top: dst_bytes (+0.106), dst_pkts (+0.090), src_bytes (+0.077)"
+  },
+  {
+   "evidence_id": "c4.E1",
+   "call_id": "c4",
+   "tool": "explain_prediction",
+   "kind": "explanation",
+   "path": "",
+   "summary": "SHAP for class benign (score 0.18); top: conn_state (+0.049), http_trans_depth (-0.041), duration (-0.040)"
+  },
+  {
+   "evidence_id": "c5.E1",
+   "call_id": "c5",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/0",
+   "summary": "K06: MITRE ATT&CK T1110: Brute Force"
+  },
+  {
+   "evidence_id": "c5.E2",
+   "call_id": "c5",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/1",
+   "summary": "K01: MITRE ATT&CK T1046: Network Service Discovery"
+  },
+  {
+   "evidence_id": "c5.E3",
+   "call_id": "c5",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/2",
+   "summary": "K16: NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)"
+  },
+  {
+   "evidence_id": "c6.E1",
+   "call_id": "c6",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/0",
+   "summary": "K06: MITRE ATT&CK T1110: Brute Force"
+  },
+  {
+   "evidence_id": "c6.E2",
+   "call_id": "c6",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/1",
+   "summary": "K16: NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)"
+  },
+  {
+   "evidence_id": "c6.E3",
+   "call_id": "c6",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/2",
+   "summary": "K01: MITRE ATT&CK T1046: Network Service Discovery"
+  }
+ ],
+ "result": {
+  "investigation_id": "7ea75416a772",
+  "case_id": "per_class-14",
+  "row_id": 73161,
+  "scenario": "per_class",
+  "status": "completed",
+  "incomplete_reason": null,
+  "missing_required_tools": [],
+  "generated_by": "agent",
+  "assessment": {
+   "verdict": "bruteforce",
+   "confidence": "high",
+   "summary": "Flow 73161 is one of 303 similar short-lived TCP sessions from src_ip 172.31.0.136 to only 2 destination ports (incl. 8080), with median duration 0.000363s and small payloads (src 290B, dst 127B), 98.7% clean-closed (SF). This matches MITRE T1110 brute-force signature of many similar short sessions to the same service port. Detector agrees (bruteforce 0.81, margin 0.63).",
+   "evidence": [
+    {
+     "evidence_id": "c1.E1",
+     "call_id": "c1",
+     "finding": "Detector rf-1c0c033097 predicted bruteforce with score 0.81, margin 0.63 over benign, low_confidence=False."
+    },
+    {
+     "evidence_id": "c2.E4",
+     "call_id": "c2",
+     "finding": "303 pool flows from the same src_ip, only 2 distinct dst ports, 98.7% SF conn_state, median duration 0.000363s, median src_bytes 290, median dst_bytes 127."
+    },
+    {
+     "evidence_id": "c2.E3",
+     "call_id": "c2",
+     "finding": "0 of 16 numeric features outside benign p01-p99 range; most deviating dst_port z=1.7 (value 8080)."
+    },
+    {
+     "evidence_id": "c3.E1",
+     "call_id": "c3",
+     "finding": "SHAP for bruteforce: top supporting features dst_bytes (+0.106), dst_pkts (+0.090), src_bytes (+0.077), conn_state SF (+0.073), short duration (+0.041)."
+    },
+    {
+     "evidence_id": "c6.E1",
+     "call_id": "c6",
+     "finding": "MITRE ATT&CK T1110: brute force network evidence is a large number of similar short-lived sessions from the same source to the same authentication service port."
+    }
+   ],
+   "conflicts": [
+    "Individual flow features are all within benign p01-p99 range (c2.E3), so the flow alone looks benign; the intrusion signal comes from the aggregate same-source pattern (c2.E4)."
+   ],
+   "limitations": [
+    "Aggregate stats are from an evaluation-pool sample (lower bounds); true campaign size may be larger.",
+    "dst_port 8080 is not a classic SSH/FTP auth port, so the targeted service is inferred rather than confirmed.",
+    "Detector was trained on a limited set of attack variants."
+   ],
+   "recommended_action": "Block or rate-limit src_ip 172.31.0.136 toward dst 172.31.0.130:8080, enable account lockout / MFA on the service, and review the full 303-flow campaign for credential-guessing patterns."
+  },
+  "metrics": {
+   "llm_calls": 7,
+   "tool_calls": 6,
+   "tool_failures": 0,
+   "cache_hits": 0,
+   "invalid_actions": 0,
+   "final_rejections": 0,
+   "prompt_tokens": 20470,
+   "completion_tokens": 1391,
+   "llm_seconds": 245.543,
+   "tool_seconds": 0.9725,
+   "wait_seconds": 239.27,
+   "wall_seconds": 246.52,
+   "total_tokens": 21861
+  }
+ }
+}

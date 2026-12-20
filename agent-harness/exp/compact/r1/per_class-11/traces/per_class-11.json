@@ -1,0 +1,118 @@
+{
+ "schema_version": "trace-v2",
+ "investigation_id": "e600aecd1bf4",
+ "started_at": "2026-12-20T21:33:04.087+00:00",
+ "finished_at": "2026-12-20T21:34:11.726+00:00",
+ "case": {
+  "case_id": "per_class-11",
+  "scenario": "per_class",
+  "row_id": 156290
+ },
+ "config": {
+  "budget": {
+   "max_tool_calls": 10,
+   "max_llm_calls": 14,
+   "max_total_tokens": 24000,
+   "max_seconds": 600.0,
+   "max_failures_per_tool": 2,
+   "max_invalid_actions": 3,
+   "max_final_rejections": 2,
+   "max_result_chars": 3500
+  },
+  "required_tools": [
+   "run_intrusion_detector",
+   "inspect_traffic",
+   "explain_prediction",
+   "retrieve_security_knowledge"
+  ],
+  "faults": {},
+  "backend": {
+   "backend": "openai_compatible",
+   "provider": "Groq",
+   "base_url": "https://api.groq.com/openai/v1",
+   "model": "qwen/qwen3.8-27b",
+   "temperature": 0.0,
+   "max_tokens": 1200,
+   "seed": 0,
+   "json_mode": false,
+   "min_interval_s": 0.0,
+   "max_retries": 5,
+   "extra_body": {
+    "reasoning_effort": "none"
+   },
+   "tpm_limit": 7000,
+   "rpm_limit": 9
+  },
+  "toolbox": {
+   "model_id": "rf-1c0c033097",
+   "classes": [
+    "benign",
+    "bruteforce",
+    "dos",
+    "probe"
+   ],
+   "n_features": 20,
+   "pool_size": 63065,
+   "thresholds": {
+    "low_conf": 0.6,
+    "low_margin": 0.2
+   }
+  },
+  "prompt_version": "v2",
+  "code_sha256": {
+   "agent_harness.py": "6de888e446578473",
+   "agent_tools.py": "217efa6c7bef0b42"
+  }
+ },
+ "system_prompt": "You are a network-security investigation agent supporting a 5G O-RAN security analyst.\nOBJECTIVE: An intrusion-detection alert was raised on one network flow. Decide whether the flow is benign or an intrusion and, if an intrusion, which attack family it belongs to (classes: benign|bruteforce|dos|probe). Justify the decision only with evidence returned by your tools.\n\nTOOLS (one call per turn):\n{\"name\": \"run_intrusion_detector\", \"description\": \"Run the trained intrusion detector (Random Forest on Zeek flow features) on one flow. Returns predicted class, per-class scores, margin to the runner-up class, a low_confidence flag and the model id.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"inspect_traffic\", \"description\": \"Retrieve the flow record and compute statistics: observed feature values vs the benign reference (training data) and aggregate stats of other pool flows from the same source IP.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"include_context\": {\"type\": \"boolean\", \"default\": true, \"description\": \"add same-source-IP aggregate statistics\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8, \"description\": \"number of most-deviating features to return\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"explain_prediction\", \"description\": \"Local SHAP explanation of the detector for one flow and one target class (default: its predicted class). Use target_class to explain a competing class.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"target_class\": {\"type\": \"string\", \"enum\": [\"benign\", \"bruteforce\", \"dos\", \"probe\"], \"description\": \"class to explain\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8}}, \"required\": [\"row_id\"]}\n{\"name\": \"retrieve_security_knowledge\", \"description\": \"Search the local collection of security guidance (MITRE ATT&CK, Zeek docs, Nmap docs, NIST, RFCs). Returns passages with passage_id, source title and URL. Use short keyword queries describing the observed behaviour.\", \"args\": {\"query\": {\"type\": \"string\", \"description\": \"keywords\"}, \"k\": {\"type\": \"integer\", \"default\": 3}}, \"required\": [\"query\"]}\n\nHOW TO WORK\n- You choose the tool order, the arguments and any follow-up calls, using what earlier results showed.\n- A standard investigation needs at least one successful call to every tool above; do not give a final answer before that.\n- Evidence can be incomplete or conflicting (for example low_confidence from the detector, or detector class not matching traffic statistics or security guidance). In that case make additional, purposeful calls (for example explain the runner-up class with target_class, or search guidance for the competing hypothesis). If the conflict remains unresolved, use verdict \"insufficient_evidence\" instead of guessing.\n- The detector was trained on a limited set of attack variants and can be wrong on unseen ones.\n- If a tool result has ok=false, read the error, fix the arguments and retry, or continue without that tool. Never invent tool results.\n- Limits: at most 10 tool calls and 14 turns.\n\nOUTPUT: reply with exactly ONE JSON object and nothing else.\nTool call: {\"thought\": \"<=40 words\", \"action\": \"tool\", \"tool\": \"<tool name>\", \"args\": {...}}\nFinal answer: {\"thought\": \"...\", \"action\": \"final\", \"assessment\": {\"verdict\": \"<benign|bruteforce|dos|probe|insufficient_evidence>\", \"confidence\": \"low|medium|high\", \"summary\": \"<=80 words\", \"evidence\": [{\"evidence_id\": \"c2.E3\", \"finding\": \"specific observation restated from that evidence item\"}], \"conflicts\": [\"...\"], \"limitations\": [\"...\"], \"recommended_action\": \"...\"}}\nEvery evidence item must cite an evidence_id that appears in the \"evidence\" list of a TOOL_RESULT you received, and its finding must restate values that are in that returned result. Do not cite anything you did not receive.",
+ "steps": [
+  {
+   "type": "llm_error",
+   "error": "HTTPError: 429 Client Error: Too Many Requests for url: https://api.groq.com/openai/v1/chat/completions",
+   "t": 67.639
+  }
+ ],
+ "calls": [],
+ "evidence": [],
+ "result": {
+  "investigation_id": "e600aecd1bf4",
+  "case_id": "per_class-11",
+  "row_id": 156290,
+  "scenario": "per_class",
+  "status": "incomplete",
+  "incomplete_reason": "llm_backend_error",
+  "missing_required_tools": [
+   "run_intrusion_detector",
+   "inspect_traffic",
+   "explain_prediction",
+   "retrieve_security_knowledge"
+  ],
+  "generated_by": "harness_fallback",
+  "assessment": {
+   "verdict": "insufficient_evidence",
+   "confidence": "low",
+   "summary": "Investigation incomplete (llm_backend_error). Missing successful calls: ['run_intrusion_detector', 'inspect_traffic', 'explain_prediction', 'retrieve_security_knowledge']. No reliable verdict.",
+   "evidence": [],
+   "conflicts": [],
+   "limitations": [
+    "harness fallback: llm_backend_error"
+   ],
+   "recommended_action": "Escalate to a human analyst."
+  },
+  "metrics": {
+   "llm_calls": 0,
+   "tool_calls": 0,
+   "tool_failures": 0,
+   "cache_hits": 0,
+   "invalid_actions": 0,
+   "final_rejections": 0,
+   "prompt_tokens": 0,
+   "completion_tokens": 0,
+   "llm_seconds": 0.0,
+   "tool_seconds": 0.0,
+   "wait_seconds": 0.0,
+   "wall_seconds": 67.639,
+   "total_tokens": 0
+  }
+ }
+}

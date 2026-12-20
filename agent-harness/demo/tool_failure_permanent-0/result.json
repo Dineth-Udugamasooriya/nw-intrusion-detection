@@ -1,0 +1,140 @@
+{
+ "investigation_id": "23f5d4fabf4b",
+ "case_id": "tool_failure_permanent-0",
+ "row_id": 291099,
+ "scenario": "tool_failure_permanent",
+ "status": "incomplete",
+ "incomplete_reason": "required_tool_unavailable:explain_prediction",
+ "missing_required_tools": [
+  "explain_prediction"
+ ],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "benign",
+  "confidence": "medium",
+  "summary": "The flow is a completed TCP DNS query (port 53, state SF, 1182 dst bytes) with all 16 numeric features within the benign p01-p99 range. The detector predicts benign with score 1.00 and margin 1.00. The source IP has a high-volume, multi-destination pattern consistent with scanning, but this individual flow is a normal DNS lookup, not a probe.",
+  "evidence": [
+   {
+    "evidence_id": "c1.E1",
+    "call_id": "c1",
+    "finding": "Detector rf-1c0c033097 predicted benign with score 1.00, margin 1.00 over bruteforce, low_confidence=False"
+   },
+   {
+    "evidence_id": "c2.E2",
+    "call_id": "c2",
+    "finding": "Flow is proto=tcp, service=dns, conn_state=SF, history=ShADTadtFf"
+   },
+   {
+    "evidence_id": "c2.E3",
+    "call_id": "c2",
+    "finding": "0 of 16 numeric features outside the benign p01-p99 range; most deviating feature is_file_transfered z=-0.9"
+   },
+   {
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "4375 pool flows from same src_ip, 11 distinct dst ports, 174 distinct dst IPs, 50.4% REJ conn_state"
+   },
+   {
+    "evidence_id": "c5.E1",
+    "call_id": "c5",
+    "finding": "MITRE T1046: scan traffic shows one source opening many short connections to many destinations with almost no payload"
+   },
+   {
+    "evidence_id": "c6.E1",
+    "call_id": "c6",
+    "finding": "Dataset defines probe as port scanning and OS fingerprinting; benign includes browsing, downloads, video streaming"
+   }
+  ],
+  "conflicts": [
+   "Source IP aggregate (4375 flows, 174 dst IPs, 50% REJ) is consistent with a scanning host, but the individual flow is a completed DNS query with all features in benign range. The detector and flow-level evidence point to benign; the source-level context is ambiguous and could reflect a scanning host"
+  ],
+  "limitations": [
+   "explain_prediction tool failed (fault injection) and was disabled, so SHAP explanation is unavailable. Source IP aggregate is from a sample pool and counts are lower bounds."
+  ],
+  "recommended_action": "No immediate action on this flow. Monitor the source IP 172.16.0.3 for sustained scanning behavior; if the aggregate pattern persists, investigate the host for unauthorized scanning tools."
+ },
+ "metrics": {
+  "llm_calls": 7,
+  "tool_calls": 6,
+  "tool_failures": 2,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 17952,
+  "completion_tokens": 1157,
+  "llm_seconds": 184.785,
+  "tool_seconds": 0.0433,
+  "wait_seconds": 179.898,
+  "wall_seconds": 184.83,
+  "total_tokens": 19109
+ },
+ "trace_path": "demo/tool_failure_permanent-0/traces/tool_failure_permanent-0.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "benign",
+ "correct": true,
+ "energy": {
+  "setup": {
+   "duration_s": 0.375,
+   "energy_j": 5.153,
+   "cpu_energy_j": 1.4472,
+   "ram_energy_j": 3.7059,
+   "mean_cpu_power_w": 3.8549,
+   "mean_ram_power_w": 9.871,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 184.84,
+   "energy_j": 1852.8815,
+   "cpu_energy_j": 4.5342,
+   "ram_energy_j": 1848.3473,
+   "mean_cpu_power_w": 0.0245,
+   "mean_ram_power_w": 10.0,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.365,
+   "peak_rss_mb": 704.7,
+   "rss_start_mb": 257.3,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 1.15,
+   "peak_rss_mb": 700.5,
+   "rss_start_mb": 694.0,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

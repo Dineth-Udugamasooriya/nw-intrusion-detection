@@ -8,6 +8,7 @@ from sklearn.model_selection import GroupShuffleSplit, train_test_split
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OrdinalEncoder, StandardScaler
 from sklearn.model_selection import GroupShuffleSplit, train_test_split, ParameterGrid
+from sklearn.metrics import accuracy_score, precision_recall_fscore_support, roc_auc_score
 from sklearn.base import clone
 
 DEFAULT_DROP = ["src_ip", "dst_ip", "uid", "timestamp", "ue_id", "rnti", "cellid",
@@ -143,7 +144,7 @@ pre = ColumnTransformer([
 
 # Candidate hyperparameter configurations
 param_grid = {
-    "rf__n_estimators": [200],
+    "rf__n_estimators": [100, 200],
     "rf__max_depth": [15, 20, None],
     "rf__min_samples_leaf": [1, 2],
     "rf__max_features": ["sqrt"],
@@ -152,6 +153,8 @@ param_grid = {
 best_model = None
 best_val_f1 = -1
 best_params = None
+
+tuning_log = []
 
 # Train and evaluate each configuration on validation data
 for i, params in enumerate(ParameterGrid(param_grid), start=1):
@@ -171,6 +174,8 @@ for i, params in enumerate(ParameterGrid(param_grid), start=1):
     # Validation evaluation
     val_pred = candidate.predict(Xva)
     val_f1 = f1_score(yva, val_pred, average="macro")
+
+    tuning_log.append({"params": params, "val_macro_f1": float(val_f1)})
 
     print(
         f"Configuration {i}/{len(list(ParameterGrid(param_grid)))} "
@@ -206,34 +211,68 @@ for nm, (Xs, ys) in {"val": (Xva, yva), "test": (Xte, yte)}.items():
 print("\nSelected hyperparameters:", best_params)
 print(f"Best validation macro F1: {best_val_f1:.4f}")
 
-# per-attack_type attack detection rate on the test set (recall of 'not benign')
-if a.block_col in df.columns:
-    pr = model.predict(Xte); bt = df[a.block_col].iloc[idx_te].values
-    print("\nTest detection rate (predicted != benign) per", a.block_col)
-    det = {}
-    for t in sorted(set(bt)):
-        m = bt == t
-        if t == a.benign_label:
-            det[t] = float((pr[m] != a.benign_label).mean()); tag = "false-positive rate"
-        else:
-            det[t] = float((pr[m] != a.benign_label).mean()); tag = "[UNSEEN in training]" if t in a.holdout_types else ""
-        print(f"  {t}: {det[t]:.4f} (n={m.sum()}) {tag}")
-    res["detection_rate_per_type"] = det
+# Evaluate
 
-# # ---- 8. Artifacts for the agent (benign stats from TRAIN only) ----
-# ben = Xtr[ytr == a.benign_label][num_cols]
-# ref = {c: {"mean": float(ben[c].mean()), "std": float(ben[c].std()),
-#            "p01": float(ben[c].quantile(.01)), "p50": float(ben[c].median()),
-#            "p99": float(ben[c].quantile(.99))} for c in num_cols}
-# names = list(model.named_steps["pre"].get_feature_names_out())
-# imp = dict(sorted(zip(names, model.named_steps["rf"].feature_importances_.tolist()), key=lambda t: -t[1]))
-# joblib.dump(model, f"{a.out_dir}/detector.joblib")
-# json.dump(ref, open(f"{a.out_dir}/benign_reference_stats.json", "w"), indent=1)
-# json.dump(imp, open(f"{a.out_dir}/global_feature_importance.json", "w"), indent=1)
-# json.dump({"file": a.file, "classes_kept": keep, "max_per_class": a.max_per_class,
-#            "split": split_kind, "sizes_train_val_test": [len(idx_tr), len(idx_va), len(idx_te)],
-#            "numeric_features": num_cols, "categorical_features": cat_cols,
-#            "dropped_cols": sorted(drop), "results": res},
-#           open(f"{a.out_dir}/meta.json", "w"), indent=1, default=str)
-# print("\nTop features:", list(imp.items())[:10])
-# print(f"Saved artifacts to {a.out_dir}/")
+classes = [str(c) for c in model.named_steps["rf"].classes_]
+benign_i = classes.index(a.benign_label)
+splits = {"val": (idx_va, Xva, yva), "test": (idx_te, Xte, yte)}
+metrics, preds = {}, {}
+
+for nm, (ix, Xs, ys) in splits.items():
+    proba = model.predict_proba(Xs)
+    pred = np.array(classes)[proba.argmax(1)]
+    preds[nm] = (proba, pred)
+    p, r, f, s = precision_recall_fscore_support(ys, pred, labels=classes, zero_division=0)
+    is_att, pred_att = (ys != a.benign_label).values, pred != a.benign_label
+    tp, fp = (is_att & pred_att).sum(), (~is_att & pred_att).sum()
+    fn, tn = (is_att & ~pred_att).sum(), (~is_att & ~pred_att).sum()
+    
+    metrics[nm] = {
+        "n": len(ys), "accuracy": accuracy_score(ys, pred),
+        "macro_precision": p.mean(), "macro_recall": r.mean(), "macro_f1": f.mean(),
+        "per_class": {c: {"precision": p[i], "recall": r[i], "f1": f[i], "support": s[i]} for i, c in enumerate(classes)},
+        "confusion_matrix": {"labels": classes, "rows_true_cols_pred": confusion_matrix(ys, pred, labels=classes).tolist()},
+        "binary_attack_vs_benign": {
+            "precision": tp / max(tp + fp, 1), "recall": tp / max(tp + fn, 1), "false_positive_rate": fp / max(fp + tn, 1),
+            "roc_auc": roc_auc_score(is_att, 1 - proba[:, benign_i]) if is_att.any() and (~is_att).any() else None}}
+
+    print(f"{nm}: accuracy={metrics[nm]['accuracy']:.4f}  macro-F1={metrics[nm]['macro_f1']:.4f}  "
+          f"binary FPR={metrics[nm]['binary_attack_vs_benign']['false_positive_rate']:.4f}")
+
+# share of test flows of each attack_type that the detector flags as non-benign
+if a.block_col in df.columns:
+    bt, pred_te = df[a.block_col].iloc[idx_te].values, preds["test"][1]
+    metrics["test"]["flagged_as_attack_by_attack_type"] = {
+        t: {"rate": (pred_te[bt == t] != a.benign_label).mean(), "n": int((bt == t).sum()), "unseen_in_training": t in a.holdout_types}
+        for t in sorted(set(bt))}
+
+# ---- 8. Artifacts used by the agent ----
+for nm, (ix, Xs, ys) in splits.items():
+    proba, pred = preds[nm]
+    out = pd.DataFrame({"row_id": ix, "split": nm})
+    for c in ("uid", "src_ip", "dst_ip"):
+        if c in df.columns:
+            out[c] = df[c].iloc[ix].values
+    if a.block_col in df.columns:
+        out["attack_type"] = df[a.block_col].iloc[ix].values          # evaluation only, never shown to the agent
+    out["true_label"], out["pred_label"] = ys.values, pred           # evaluation only
+    out["confidence"], out["attack_score"] = proba.max(1), 1 - proba[:, benign_i]
+    for j, c in enumerate(classes):
+        out[f"proba_{c}"] = proba[:, j]
+    out.to_csv(f"{a.out_dir}/predictions_{nm}.csv", index=False)
+    Xs.assign(row_id=ix).to_csv(f"{a.out_dir}/features_{nm}.csv", index=False)
+
+benign_train = Xtr[ytr == a.benign_label][num_cols]                   # reference statistics from TRAIN only
+benign_ref = {c: {"mean": benign_train[c].mean(), "std": benign_train[c].std(), "p01": benign_train[c].quantile(.01),
+                  "p50": benign_train[c].median(), "p99": benign_train[c].quantile(.99)} for c in num_cols}
+
+joblib.dump(model, f"{a.out_dir}/detector.joblib")
+json.dump(benign_ref, open(f"{a.out_dir}/benign_reference_stats.json", "w"), indent=1, default=float)
+json.dump(metrics, open(f"{a.out_dir}/metrics.json", "w"), indent=1, default=float)
+json.dump({"file": a.file, "classes_kept": keep, "max_per_class": a.max_per_class, "split": split_kind,
+           "sizes_train_val_test": [len(idx_tr), len(idx_va), len(idx_te)],
+           "numeric_features": num_cols, "categorical_features": cat_cols, "dropped_cols": sorted(drop),
+           "tuning": {"selected_on": "validation macro-F1", "param_grid": param_grid, "best_params": best_params, "best_val_macro_f1": best_val_f1, "all_configurations": tuning_log}},
+          open(f"{a.out_dir}/meta.json", "w"), indent=1)
+
+print(f"Saved to {a.out_dir}/: detector.joblib, meta.json, benign_reference_stats.json, metrics.json, predictions_*.csv, features_*.csv")

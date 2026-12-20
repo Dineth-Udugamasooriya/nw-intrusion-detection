@@ -1,0 +1,470 @@
+{
+ "schema_version": "trace-v2",
+ "investigation_id": "23142a946c7a",
+ "started_at": "2026-12-17T20:02:23.487+00:00",
+ "finished_at": "2026-12-17T20:02:23.488+00:00",
+ "case": {
+  "case_id": "invalid_input-0",
+  "scenario": "invalid_input",
+  "row_id": 999999999
+ },
+ "config": {
+  "budget": {
+   "max_tool_calls": 10,
+   "max_llm_calls": 14,
+   "max_total_tokens": 24000,
+   "max_seconds": 180.0,
+   "max_failures_per_tool": 2,
+   "max_invalid_actions": 3,
+   "max_final_rejections": 2,
+   "max_result_chars": 3500
+  },
+  "required_tools": [
+   "run_intrusion_detector",
+   "inspect_traffic",
+   "explain_prediction",
+   "retrieve_security_knowledge"
+  ],
+  "faults": {},
+  "backend": {
+   "backend": "rule_policy",
+   "note": "deterministic rules, no LLM"
+  },
+  "toolbox": {
+   "model_id": "rf-e64e89e69b",
+   "classes": [
+    "benign",
+    "bruteforce",
+    "dos",
+    "probe"
+   ],
+   "n_features": 20,
+   "pool_size": 63065,
+   "thresholds": {
+    "low_conf": 0.6,
+    "low_margin": 0.2
+   }
+  },
+  "prompt_version": "v2",
+  "code_sha256": {
+   "agent_harness.py": "c6a47a9491ca16f2",
+   "agent_tools.py": "30ec5146e1d58639"
+  }
+ },
+ "system_prompt": "You are a network-security investigation agent supporting a 5G O-RAN security analyst.\nOBJECTIVE: An intrusion-detection alert was raised on one network flow. Decide whether the flow is benign or an intrusion and, if an intrusion, which attack family it belongs to (classes: benign|bruteforce|dos|probe). Justify the decision only with evidence returned by your tools.\n\nTOOLS (one call per turn):\n{\"name\": \"run_intrusion_detector\", \"description\": \"Run the trained intrusion detector (Random Forest on Zeek flow features) on one flow. Returns predicted class, per-class scores, margin to the runner-up class, a low_confidence flag and the model id.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"inspect_traffic\", \"description\": \"Retrieve the flow record and compute statistics: observed feature values vs the benign reference (training data) and aggregate stats of other pool flows from the same source IP.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"include_context\": {\"type\": \"boolean\", \"default\": true, \"description\": \"add same-source-IP aggregate statistics\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8, \"description\": \"number of most-deviating features to return\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"explain_prediction\", \"description\": \"Local SHAP explanation of the detector for one flow and one target class (default: its predicted class). Use target_class to explain a competing class.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"target_class\": {\"type\": \"string\", \"enum\": [\"benign\", \"bruteforce\", \"dos\", \"probe\"], \"description\": \"class to explain\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8}}, \"required\": [\"row_id\"]}\n{\"name\": \"retrieve_security_knowledge\", \"description\": \"Search the local collection of security guidance (MITRE ATT&CK, Zeek docs, Nmap docs, NIST, RFCs). Returns passages with passage_id, source title and URL. Use short keyword queries describing the observed behaviour.\", \"args\": {\"query\": {\"type\": \"string\", \"description\": \"keywords\"}, \"k\": {\"type\": \"integer\", \"default\": 3}}, \"required\": [\"query\"]}\n\nHOW TO WORK\n- You choose the tool order, the arguments and any follow-up calls, using what earlier results showed.\n- A standard investigation needs at least one successful call to every tool above; do not give a final answer before that.\n- Evidence can be incomplete or conflicting (for example low_confidence from the detector, or detector class not matching traffic statistics or security guidance). In that case make additional, purposeful calls (for example explain the runner-up class with target_class, or search guidance for the competing hypothesis). If the conflict remains unresolved, use verdict \"insufficient_evidence\" instead of guessing.\n- The detector was trained on a limited set of attack variants and can be wrong on unseen ones.\n- If a tool result has ok=false, read the error, fix the arguments and retry, or continue without that tool. Never invent tool results.\n- Limits: at most 10 tool calls and 14 turns.\n\nOUTPUT: reply with exactly ONE JSON object and nothing else.\nTool call: {\"thought\": \"<=40 words\", \"action\": \"tool\", \"tool\": \"<tool name>\", \"args\": {...}}\nFinal answer: {\"thought\": \"...\", \"action\": \"final\", \"assessment\": {\"verdict\": \"<benign|bruteforce|dos|probe|insufficient_evidence>\", \"confidence\": \"low|medium|high\", \"summary\": \"<=80 words\", \"evidence\": [{\"evidence_id\": \"c2.E3\", \"finding\": \"specific observation restated from that evidence item\"}], \"conflicts\": [\"...\"], \"limitations\": [\"...\"], \"recommended_action\": \"...\"}}\nEvery evidence item must cite an evidence_id that appears in the \"evidence\" list of a TOOL_RESULT you received, and its finding must restate values that are in that returned result. Do not cite anything you did not receive.",
+ "steps": [
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 1017,
+   "completion_tokens": 35,
+   "raw": "{\"thought\": \"Gather evidence with run_intrusion_detector.\", \"action\": \"tool\", \"tool\": \"run_intrusion_detector\", \"args\": {\"row_id\": 999999999}}",
+   "meta": null,
+   "t": 0.0
+  },
+  {
+   "type": "tool",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "ok": false,
+   "status": "failed",
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "t": 0.0
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 1104,
+   "completion_tokens": 35,
+   "raw": "{\"thought\": \"Gather evidence with run_intrusion_detector.\", \"action\": \"tool\", \"tool\": \"run_intrusion_detector\", \"args\": {\"row_id\": 999999999}}",
+   "meta": null,
+   "t": 0.0
+  },
+  {
+   "type": "tool",
+   "call_id": "c2",
+   "tool": "run_intrusion_detector",
+   "ok": false,
+   "status": "failed",
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "t": 0.0
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 1195,
+   "completion_tokens": 32,
+   "raw": "{\"thought\": \"Gather evidence with inspect_traffic.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 999999999}}",
+   "meta": null,
+   "t": 0.0
+  },
+  {
+   "type": "tool",
+   "call_id": "c3",
+   "tool": "inspect_traffic",
+   "ok": false,
+   "status": "failed",
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "t": 0.0
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 1277,
+   "completion_tokens": 32,
+   "raw": "{\"thought\": \"Gather evidence with inspect_traffic.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 999999999}}",
+   "meta": null,
+   "t": 0.0
+  },
+  {
+   "type": "tool",
+   "call_id": "c4",
+   "tool": "inspect_traffic",
+   "ok": false,
+   "status": "failed",
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "t": 0.0
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 1363,
+   "completion_tokens": 33,
+   "raw": "{\"thought\": \"Gather evidence with explain_prediction.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 999999999}}",
+   "meta": null,
+   "t": 0.0
+  },
+  {
+   "type": "tool",
+   "call_id": "c5",
+   "tool": "explain_prediction",
+   "ok": false,
+   "status": "failed",
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "t": 0.0
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 1447,
+   "completion_tokens": 33,
+   "raw": "{\"thought\": \"Gather evidence with explain_prediction.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 999999999}}",
+   "meta": null,
+   "t": 0.0
+  },
+  {
+   "type": "tool",
+   "call_id": "c6",
+   "tool": "explain_prediction",
+   "ok": false,
+   "status": "failed",
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "t": 0.0
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 1535,
+   "completion_tokens": 37,
+   "raw": "{\"thought\": \"Look up guidance on the suspected behaviour.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"network flow\"}}",
+   "meta": null,
+   "t": 0.0
+  },
+  {
+   "type": "tool",
+   "call_id": "c7",
+   "tool": "retrieve_security_knowledge",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "query": "network flow",
+    "k": 3
+   },
+   "seconds": 0.0003,
+   "evidence_ids": [
+    "c7.E1",
+    "c7.E2",
+    "c7.E3"
+   ],
+   "t": 0.001
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 2048,
+   "completion_tokens": 128,
+   "raw": "{\"thought\": \"Enough evidence.\", \"action\": \"final\", \"assessment\": {\"verdict\": \"insufficient_evidence\", \"confidence\": \"low\", \"summary\": \"Detector unavailable.\", \"evidence\": [{\"evidence_id\": \"c7.E1\", \"finding\": \"Passage K01 (MITRE ATT&CK T1046: Network Service Discovery) was retrieved for the suspected behaviour.\"}, {\"evidence_id\": \"c7.E2\", \"finding\": \"Passage K07 (MITRE ATT&CK T1498: Network Denial of Service) was retrieved for the suspected behaviour.\"}], \"conflicts\": [], \"limitations\": [\"no detector result\"]}}",
+   "meta": null,
+   "t": 0.001
+  }
+ ],
+ "calls": [
+  {
+   "call_id": "c1",
+   "investigation_id": "23142a946c7a",
+   "tool": "run_intrusion_detector",
+   "args": {
+    "row_id": 999999999
+   },
+   "status": "failed",
+   "ok": false,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:23.487+00:00",
+   "ended_at": "2026-12-17T20:02:23.487+00:00",
+   "duration_s": 0.0,
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "result": null,
+   "result_sha256": null,
+   "evidence_ids": []
+  },
+  {
+   "call_id": "c2",
+   "investigation_id": "23142a946c7a",
+   "tool": "run_intrusion_detector",
+   "args": {
+    "row_id": 999999999
+   },
+   "status": "failed",
+   "ok": false,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:23.487+00:00",
+   "ended_at": "2026-12-17T20:02:23.487+00:00",
+   "duration_s": 0.0,
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "result": null,
+   "result_sha256": null,
+   "evidence_ids": []
+  },
+  {
+   "call_id": "c3",
+   "investigation_id": "23142a946c7a",
+   "tool": "inspect_traffic",
+   "args": {
+    "row_id": 999999999,
+    "include_context": true,
+    "top_k": 8
+   },
+   "status": "failed",
+   "ok": false,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:23.487+00:00",
+   "ended_at": "2026-12-17T20:02:23.487+00:00",
+   "duration_s": 0.0,
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "result": null,
+   "result_sha256": null,
+   "evidence_ids": []
+  },
+  {
+   "call_id": "c4",
+   "investigation_id": "23142a946c7a",
+   "tool": "inspect_traffic",
+   "args": {
+    "row_id": 999999999,
+    "include_context": true,
+    "top_k": 8
+   },
+   "status": "failed",
+   "ok": false,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:23.487+00:00",
+   "ended_at": "2026-12-17T20:02:23.487+00:00",
+   "duration_s": 0.0,
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "result": null,
+   "result_sha256": null,
+   "evidence_ids": []
+  },
+  {
+   "call_id": "c5",
+   "investigation_id": "23142a946c7a",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 999999999,
+    "top_k": 8
+   },
+   "status": "failed",
+   "ok": false,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:23.487+00:00",
+   "ended_at": "2026-12-17T20:02:23.487+00:00",
+   "duration_s": 0.0,
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "result": null,
+   "result_sha256": null,
+   "evidence_ids": []
+  },
+  {
+   "call_id": "c6",
+   "investigation_id": "23142a946c7a",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 999999999,
+    "top_k": 8
+   },
+   "status": "failed",
+   "ok": false,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:23.487+00:00",
+   "ended_at": "2026-12-17T20:02:23.487+00:00",
+   "duration_s": 0.0,
+   "error_type": "tool_error",
+   "error": "row_id 999999999 not found in the evaluation pool",
+   "result": null,
+   "result_sha256": null,
+   "evidence_ids": []
+  },
+  {
+   "call_id": "c7",
+   "investigation_id": "23142a946c7a",
+   "tool": "retrieve_security_knowledge",
+   "args": {
+    "query": "network flow",
+    "k": 3
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:23.487+00:00",
+   "ended_at": "2026-12-17T20:02:23.488+00:00",
+   "duration_s": 0.0003,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "query": "network flow",
+    "retrieval": "TF-IDF (1-2 grams) cosine similarity over local passages",
+    "passages": [
+     {
+      "passage_id": "K01",
+      "score": 0.167552,
+      "source_title": "MITRE ATT&CK T1046: Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/",
+      "text": "Adversaries may scan remote hosts to learn which network services are listening, so they can pick targets for later steps. In flow data this usually shows up as one source opening many short connections to many different destination ports or hosts, most of them carrying almost no payload."
+     },
+     {
+      "passage_id": "K07",
+      "score": 0.108722,
+      "source_title": "MITRE ATT&CK T1498: Network Denial of Service",
+      "url": "https://attack.mitre.org/techniques/T1498/",
+      "text": "Adversaries may flood a target network or host with traffic to degrade or block availability. Direct network floods send very large numbers of packets from the attacker, and a distributed variant uses many sources at once."
+     },
+     {
+      "passage_id": "K16",
+      "score": 0.066773,
+      "source_title": "NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)",
+      "url": "https://www.kaggle.com/datasets/netslabdemo/netslab-5g-oran-idd",
+      "text": "The dataset was collected on a 5G O-RAN testbed. Benign traffic includes video streaming, downloads, browsing and iPerf3 sessions. Attack categories are DoS, DDoS, probe (port scanning, OS fingerprinting), brute force (SSH, FTP) and web attacks. Flow-level features are extracted with Zeek from packet captures taken at the O-CU."
+     }
+    ]
+   },
+   "result_sha256": "94770e4b948b53117f989eb8be133323b9285468bb907d86fe2019f866cc2441",
+   "evidence_ids": [
+    "c7.E1",
+    "c7.E2",
+    "c7.E3"
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "c7.E1",
+   "call_id": "c7",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/0",
+   "summary": "K01: MITRE ATT&CK T1046: Network Service Discovery"
+  },
+  {
+   "evidence_id": "c7.E2",
+   "call_id": "c7",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/1",
+   "summary": "K07: MITRE ATT&CK T1498: Network Denial of Service"
+  },
+  {
+   "evidence_id": "c7.E3",
+   "call_id": "c7",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/2",
+   "summary": "K16: NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)"
+  }
+ ],
+ "result": {
+  "investigation_id": "23142a946c7a",
+  "case_id": "invalid_input-0",
+  "row_id": 999999999,
+  "scenario": "invalid_input",
+  "status": "incomplete",
+  "incomplete_reason": "required_tool_unavailable:run_intrusion_detector,inspect_traffic,explain_prediction",
+  "missing_required_tools": [
+   "run_intrusion_detector",
+   "inspect_traffic",
+   "explain_prediction"
+  ],
+  "generated_by": "agent",
+  "assessment": {
+   "verdict": "insufficient_evidence",
+   "confidence": "low",
+   "summary": "Detector unavailable.",
+   "evidence": [
+    {
+     "evidence_id": "c7.E1",
+     "call_id": "c7",
+     "finding": "Passage K01 (MITRE ATT&CK T1046: Network Service Discovery) was retrieved for the suspected behaviour."
+    },
+    {
+     "evidence_id": "c7.E2",
+     "call_id": "c7",
+     "finding": "Passage K07 (MITRE ATT&CK T1498: Network Denial of Service) was retrieved for the suspected behaviour."
+    }
+   ],
+   "conflicts": [],
+   "limitations": [
+    "no detector result"
+   ],
+   "recommended_action": ""
+  },
+  "metrics": {
+   "llm_calls": 8,
+   "tool_calls": 7,
+   "tool_failures": 6,
+   "cache_hits": 0,
+   "invalid_actions": 0,
+   "final_rejections": 0,
+   "prompt_tokens": 10986,
+   "completion_tokens": 365,
+   "llm_seconds": 0.0,
+   "tool_seconds": 0.0003,
+   "wait_seconds": 0.0,
+   "wall_seconds": 0.001,
+   "total_tokens": 11351
+  }
+ }
+}

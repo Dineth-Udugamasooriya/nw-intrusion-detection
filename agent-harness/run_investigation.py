@@ -19,6 +19,8 @@ from dataclasses import replace
 import pandas as pd
 from agent_tools import Toolbox
 from verify_trace import verify
+from energy import EnergyMeter
+from resources import ResourceMeter
 from agent_harness import Budget, Investigator, OpenAICompatBackend, ReplayBackend
 
 
@@ -82,6 +84,9 @@ def main():
     ap.add_argument("--no_seed", action="store_true", help="do not send a seed (some APIs reject it)")
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out_dir", default="runs/run")
+    ap.add_argument("--energy", action="store_true", help="...")
+    ap.add_argument("--energy_country", default="LKA", help="...")
+    ap.add_argument("--energy_interval", type=int, default=1, help="...")
 
     for f in ("max_tool_calls", "max_llm_calls", "max_total_tokens", "max_seconds"):
         ap.add_argument(f"--{f}", type=type(getattr(Budget, f)), default=getattr(Budget, f))
@@ -97,8 +102,15 @@ def main():
     except ImportError:
         pass
 
-    tb = Toolbox(a.art_dir, split=a.split)
+    # tb = Toolbox(a.art_dir, split=a.split)
+    meter = EnergyMeter(a.energy, a.energy_country, a.energy_interval)
+    res = ResourceMeter(energy_tracker_on=a.energy)
+    print(f"[setup] loading toolbox from {a.art_dir} (split={a.split})", flush=True)
+    with meter.task("setup"), res.task("setup"):
+        tb = Toolbox(a.art_dir, split=a.split)
+
     case = select_case(a, tb, ap)
+    print(f"[setup] selected {case['case_id']} (scenario={case['scenario']}, row_id={case['row_id']})", flush=True)
 
     if a.backend == "openai":
         be = OpenAICompatBackend(a.base_url, a.model, a.temperature, a.max_tokens, a.seed, json_mode=a.json_mode,
@@ -113,7 +125,17 @@ def main():
     budget = replace(budget, **case.get("budget", {}))   # scenario-specific budget override
     os.makedirs(a.out_dir, exist_ok=True)
 
-    r = Investigator(tb, be, budget, faults=case.get("faults"), trace_dir=f"{a.out_dir}/traces").run(case)
+    # r = Investigator(tb, be, budget, faults=case.get("faults"), trace_dir=f"{a.out_dir}/traces").run(case)
+    print(f"[investigation] starting with backend={be.describe()} "
+          f"(LLM turns={budget.max_llm_calls}, tool calls={budget.max_tool_calls})", flush=True)
+    with meter.task("investigation"), res.task("investigation"):
+        r = Investigator(tb, be, budget, faults=case.get("faults"), trace_dir=f"{a.out_dir}/traces").run(case)
+    print(f"[investigation] finished with status={r['status']}", flush=True)
+    energy = meter.finish()
+
+    if energy:
+        e, s0 = energy["investigation"], energy["setup"]
+        print(f"energy (modelled, ...) investigation ... J (cpu ..., ram ..., ... s)   setup ... J (... s)")
 
     if not a.no_verify:   # structural validation of the trace just written
         rep = verify(json.load(open(r["trace_path"])), tb, a.verify_reexecute)
@@ -129,15 +151,25 @@ def main():
     print(f"truth         {case.get('truth')}  [evaluation only]  correct={correct}")
     print(f"tool calls    {m['tool_calls']}  (failures {m['tool_failures']}, cache hits {m['cache_hits']})")
     print(f"llm calls     {m['llm_calls']}   tokens {m['total_tokens']}   {m['wall_seconds']}s (waiting for quota {m.get('wait_seconds', 0.0)}s)")
+    ri, rs = res.data["investigation"], res.data["setup"]
+    print(f"resources     cpu time {ri['cpu_time_s']}s, peak memory {ri['peak_rss_mb']} MB (at start {ri['rss_start_mb']} MB)"
+          f"   | setup: cpu {rs['cpu_time_s']}s, peak {rs['peak_rss_mb']} MB")
+
+    if energy:
+        e, s0 = energy["investigation"], energy["setup"]
+        print(f"energy (modelled, process mode, CPU+RAM only)  investigation {e['energy_j']} J "
+              f"(cpu {e['cpu_energy_j']} J, ram {e['ram_energy_j']} J, {e['duration_s']} s)   setup {s0['energy_j']} J ({s0['duration_s']} s)")
+
     if not a.no_verify:
         print(f"trace valid   {r['trace_valid']}  failed checks {r['trace_failed_checks']}  warnings {len(r['trace_warnings'])}")
+
     print(f"trace         {r['trace_path']}")
     print(f"backend       {be.describe()}\nmodel id      {tb.model_id}")
     if r["incomplete_reason"] == "llm_backend_error":
         print("The LLM backend failed (quota or connection); see the trace, then run the same command again.")
 
-    json.dump({**{k: v for k, v in r.items() if k != "trace_warnings"}, "truth": case.get("truth"), "correct": correct},
-              open(f"{a.out_dir}/result.json", "w"), indent=1, default=str)
+    json.dump({**{k: v for k, v in r.items() if k != "trace_warnings"}, "truth": case.get("truth"), "correct": correct,
+               "energy": energy, "resources": res.summary()}, open(f"{a.out_dir}/result.json", "w"), indent=1, default=str)
 
 
 if __name__ == "__main__":

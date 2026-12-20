@@ -1,0 +1,148 @@
+{
+ "investigation_id": "670887a12abc",
+ "case_id": "per_class-8",
+ "row_id": 134273,
+ "scenario": "per_class",
+ "status": "completed",
+ "incomplete_reason": null,
+ "missing_required_tools": [],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "dos",
+  "confidence": "high",
+  "summary": "The flow is a UDP DoS attack targeting port 80. The detector predicted dos with score 1.00 and margin 1.00. The flow shows 249 UDP packets over 125 seconds to port 80 with no response (conn_state S0, dst_bytes 0), consistent with a network flood. The source IP has 12793 flows to 4794 distinct ports, indicating aggressive scanning/flooding behavior.",
+  "evidence": [
+   {
+    "evidence_id": "c1.E1",
+    "call_id": "c1",
+    "finding": "Detector rf-1c0c033097 predicted dos with score 1.00, margin 1.00 over benign, low_confidence=False"
+   },
+   {
+    "evidence_id": "c2.E2",
+    "call_id": "c2",
+    "finding": "Flow record shows proto=udp, conn_state=S0, history=D"
+   },
+   {
+    "evidence_id": "c2.E3",
+    "call_id": "c2",
+    "finding": "0 of 16 numeric features outside benign p01-p99 range; most deviating: ip_proto (z=1.3), src_port (z=0.9)"
+   },
+   {
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "12793 pool flows from same src_ip, 4794 distinct dst ports"
+   },
+   {
+    "evidence_id": "c3.E1",
+    "call_id": "c3",
+    "finding": "SHAP for dos: dst_port (+0.152), conn_state (+0.102), dst_bytes (+0.097), src_pkts (+0.096), duration (+0.084) all support dos"
+   },
+   {
+    "evidence_id": "c4.E1",
+    "call_id": "c4",
+    "finding": "Nmap UDP scan: closed ports answer with ICMP, open ports stay silent, producing one-way UDP flows with little/no response"
+   },
+   {
+    "evidence_id": "c4.E2",
+    "call_id": "c4",
+    "finding": "Zeek conn_state S0 means connection attempt seen but no reply"
+   },
+   {
+    "evidence_id": "c4.E3",
+    "call_id": "c4",
+    "finding": "MITRE ATT&CK T1498: adversaries flood target with traffic to degrade availability"
+   }
+  ],
+  "conflicts": [
+   "Source IP context (12793 flows, 4794 distinct ports) could suggest probe/scan behavior, but the individual flow characteristics (249 packets, 125s duration, single dst_port 80) and detector's high confidence support dos"
+  ],
+  "limitations": [
+   "Detector trained on limited attack variants; cannot distinguish between UDP scan and UDP flood with certainty from a single flow"
+  ],
+  "recommended_action": "Block or rate-limit traffic from source IP 192.168.0.1 to port 80. Investigate the source IP's 12793 flows to determine if this is part of a coordinated DoS campaign or a reconnaissance scan. Monitor for similar patterns from other source IPs."
+ },
+ "metrics": {
+  "llm_calls": 6,
+  "tool_calls": 5,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 15686,
+  "completion_tokens": 1270,
+  "llm_seconds": 188.245,
+  "tool_seconds": 0.7682,
+  "wait_seconds": 179.307,
+  "wall_seconds": 189.015,
+  "total_tokens": 16956
+ },
+ "trace_path": "../agent-harness/exp/compact/r1/per_class-8/traces/per_class-8.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "dos",
+ "correct": true,
+ "energy": {
+  "setup": {
+   "duration_s": 0.379,
+   "energy_j": 5.234,
+   "cpu_energy_j": 1.4862,
+   "ram_energy_j": 3.7477,
+   "mean_cpu_power_w": 3.9189,
+   "mean_ram_power_w": 9.882,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 189.031,
+   "energy_j": 1897.4608,
+   "cpu_energy_j": 7.2662,
+   "ram_energy_j": 1890.1947,
+   "mean_cpu_power_w": 0.0384,
+   "mean_ram_power_w": 9.999,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.371,
+   "peak_rss_mb": 706.2,
+   "rss_start_mb": 257.4,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 1.854,
+   "peak_rss_mb": 856.3,
+   "rss_start_mb": 695.6,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

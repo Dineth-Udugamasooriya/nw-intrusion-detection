@@ -1,0 +1,192 @@
+{
+ "file": "./kagglehub_cache/datasets/netslabdemo/netslab-5g-oran-idd/versions/4/Network_Dataset.csv",
+ "classes_kept": [
+  "benign",
+  "dos",
+  "probe",
+  "bruteforce"
+ ],
+ "max_per_class": 100000,
+ "split": "stratified on seen attack_type; unseen types only in test: ['slowloris', 'portscan_udp', 'ftp']",
+ "sizes_train_val_test": [
+  164676,
+  54892,
+  95753
+ ],
+ "numeric_features": [
+  "src_port",
+  "dst_port",
+  "duration",
+  "src_bytes",
+  "dst_bytes",
+  "missed_bytes",
+  "src_pkts",
+  "src_ip_bytes",
+  "dst_pkts",
+  "dst_ip_bytes",
+  "ip_proto",
+  "http_trans_depth",
+  "files_total_bytes",
+  "is_GET_mthd",
+  "http_status_error",
+  "is_file_transfered"
+ ],
+ "categorical_features": [
+  "proto",
+  "service",
+  "conn_state",
+  "history"
+ ],
+ "dropped_cols": [
+  "_source_file",
+  "attack_category",
+  "attack_type",
+  "cellid",
+  "dst_ip",
+  "frame.time",
+  "rnti",
+  "src_ip",
+  "timestamp",
+  "traffic_type",
+  "ue_id",
+  "uid"
+ ],
+ "tuning": {
+  "selected_on": "validation macro-F1",
+  "param_grid": {
+   "rf__n_estimators": [
+    100,
+    200
+   ],
+   "rf__max_depth": [
+    15,
+    20,
+    null
+   ],
+   "rf__min_samples_leaf": [
+    1,
+    2
+   ],
+   "rf__max_features": [
+    "sqrt"
+   ]
+  },
+  "best_params": {
+   "rf__max_depth": null,
+   "rf__max_features": "sqrt",
+   "rf__min_samples_leaf": 1,
+   "rf__n_estimators": 100
+  },
+  "best_val_macro_f1": 0.8930091538107499,
+  "all_configurations": [
+   {
+    "params": {
+     "rf__max_depth": 15,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.8582226893615047
+   },
+   {
+    "params": {
+     "rf__max_depth": 15,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.8586994066872987
+   },
+   {
+    "params": {
+     "rf__max_depth": 15,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.8560729496587166
+   },
+   {
+    "params": {
+     "rf__max_depth": 15,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.8560227503156765
+   },
+   {
+    "params": {
+     "rf__max_depth": 20,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.8751220202726181
+   },
+   {
+    "params": {
+     "rf__max_depth": 20,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.8759289410309059
+   },
+   {
+    "params": {
+     "rf__max_depth": 20,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.8712895686468325
+   },
+   {
+    "params": {
+     "rf__max_depth": 20,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.8720297096162091
+   },
+   {
+    "params": {
+     "rf__max_depth": null,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.8930091538107499
+   },
+   {
+    "params": {
+     "rf__max_depth": null,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.8928472083622349
+   },
+   {
+    "params": {
+     "rf__max_depth": null,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.889642200184921
+   },
+   {
+    "params": {
+     "rf__max_depth": null,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.8902875359340524
+   }
+  ]
+ }
+}

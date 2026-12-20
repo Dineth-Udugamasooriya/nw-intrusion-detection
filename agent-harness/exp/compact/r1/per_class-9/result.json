@@ -1,0 +1,133 @@
+{
+ "investigation_id": "c84c167e0b36",
+ "case_id": "per_class-9",
+ "row_id": 217443,
+ "scenario": "per_class",
+ "status": "completed",
+ "incomplete_reason": null,
+ "missing_required_tools": [],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "probe",
+  "confidence": "high",
+  "summary": "The flow is a single TCP SYN to dst_port 80 that was rejected (conn_state=REJ, history=Sr, duration 8e-05s, zero payload bytes). The source IP 192.168.0.1 has 12793 pool flows to 4794 distinct destination ports, a classic network service discovery / port-scan signature (MITRE T1046). This matches a probe, not a DoS flood.",
+  "evidence": [
+   {
+    "evidence_id": "c2.E2",
+    "call_id": "c2",
+    "finding": "observed proto=tcp, conn_state=REJ, history=Sr (single SYN, rejected)"
+   },
+   {
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "12793 pool flows from same src_ip across 4794 distinct dst ports, 65.5% REJ, median 0 bytes \u2014 scanning pattern"
+   },
+   {
+    "evidence_id": "c5.E1",
+    "call_id": "c5",
+    "finding": "Nmap SYN scan: sends SYN per port without completing handshake; rejected/closed ports dominate scan traffic"
+   },
+   {
+    "evidence_id": "c6.E3",
+    "call_id": "c6",
+    "finding": "MITRE T1046: one source opening many short connections to many dst ports with almost no payload = network service discovery"
+   },
+   {
+    "evidence_id": "c6.E1",
+    "call_id": "c6",
+    "finding": "MITRE T1498 DoS requires very large numbers of packets/flood, which is absent here (zero payload, single packet)"
+   }
+  ],
+  "conflicts": [
+   "Detector predicted dos (score 0.98, margin 0.97, low_confidence=False) driven by dst_port=80, REJ, zero bytes (c1.E1, c4.E1), but traffic statistics and security guidance indicate a probe/scan, not a DoS flood."
+  ],
+  "limitations": [
+   "Detector was trained on limited attack variants and may misclassify a single rejected SYN as dos; only a sample of same-source flows is available (counts are lower bounds)."
+  ],
+  "recommended_action": "Treat as a port-scan/probe from 192.168.0.1; correlate with other flows from this source to confirm scanning campaign, and consider rate-limiting or blocking the source. Re-tune the detector to distinguish single rejected SYNs (probe) from high-volume floods (dos)."
+ },
+ "metrics": {
+  "llm_calls": 7,
+  "tool_calls": 6,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 20329,
+  "completion_tokens": 1100,
+  "llm_seconds": 245.647,
+  "tool_seconds": 0.8301,
+  "wait_seconds": 239.403,
+  "wall_seconds": 246.479,
+  "total_tokens": 21429
+ },
+ "trace_path": "../agent-harness/exp/compact/r1/per_class-9/traces/per_class-9.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "dos",
+ "correct": false,
+ "energy": {
+  "setup": {
+   "duration_s": 0.423,
+   "energy_j": 5.7645,
+   "cpu_energy_j": 1.6424,
+   "ram_energy_j": 4.1221,
+   "mean_cpu_power_w": 3.8854,
+   "mean_ram_power_w": 9.751,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 246.492,
+   "energy_j": 2474.2202,
+   "cpu_energy_j": 9.3745,
+   "ram_energy_j": 2464.8457,
+   "mean_cpu_power_w": 0.038,
+   "mean_ram_power_w": 10.0,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.408,
+   "peak_rss_mb": 702.5,
+   "rss_start_mb": 257.1,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 2.396,
+   "peak_rss_mb": 853.6,
+   "rss_start_mb": 692.9,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

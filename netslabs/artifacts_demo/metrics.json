@@ -1,0 +1,205 @@
+{
+ "val": {
+  "n": 63064,
+  "accuracy": 0.939997462894837,
+  "macro_precision": 0.8986006449625644,
+  "macro_recall": 0.9163143792829885,
+  "macro_f1": 0.9061962986264507,
+  "per_class": {
+   "benign": {
+    "precision": 0.905568591541235,
+    "recall": 0.9090021255816626,
+    "f1": 0.9072821100917431,
+    "support": 17407.0
+   },
+   "bruteforce": {
+    "precision": 0.6944318696242644,
+    "recall": 0.8135053915502917,
+    "f1": 0.7492673396287854,
+    "support": 5657.0
+   },
+   "dos": {
+    "precision": 0.9963492389962978,
+    "recall": 0.96885,
+    "f1": 0.9824072196309065,
+    "support": 20000.0
+   },
+   "probe": {
+    "precision": 0.9980528796884608,
+    "recall": 0.9739,
+    "f1": 0.9858285251543678,
+    "support": 20000.0
+   }
+  },
+  "confusion_matrix": {
+   "labels": [
+    "benign",
+    "bruteforce",
+    "dos",
+    "probe"
+   ],
+   "rows_true_cols_pred": [
+    [
+     15823,
+     1525,
+     41,
+     18
+    ],
+    [
+     1023,
+     4602,
+     20,
+     12
+    ],
+    [
+     377,
+     238,
+     19377,
+     8
+    ],
+    [
+     250,
+     262,
+     10,
+     19478
+    ]
+   ]
+  },
+  "binary_attack_vs_benign": {
+   "precision": 0.9652563005856419,
+   "recall": 0.9638609632695972,
+   "false_positive_rate": 0.09099787441833745,
+   "roc_auc": 0.9921773506686207
+  }
+ },
+ "test": {
+  "n": 63065,
+  "accuracy": 0.9387457385237453,
+  "macro_precision": 0.8966746801463172,
+  "macro_recall": 0.9145219178657874,
+  "macro_f1": 0.9042905902344927,
+  "per_class": {
+   "benign": {
+    "precision": 0.9040297227779366,
+    "recall": 0.9085999885103694,
+    "f1": 0.9063090940347258,
+    "support": 17407.0
+   },
+   "bruteforce": {
+    "precision": 0.6884777376654633,
+    "recall": 0.809086088032526,
+    "f1": 0.7439252336448599,
+    "support": 5657.0
+   },
+   "dos": {
+    "precision": 0.9961415783516823,
+    "recall": 0.9681015949202539,
+    "f1": 0.981921448312584,
+    "support": 20001.0
+   },
+   "probe": {
+    "precision": 0.9980496817901868,
+    "recall": 0.9723,
+    "f1": 0.9850065849458008,
+    "support": 20000.0
+   }
+  },
+  "confusion_matrix": {
+   "labels": [
+    "benign",
+    "bruteforce",
+    "dos",
+    "probe"
+   ],
+   "rows_true_cols_pred": [
+    [
+     15816,
+     1524,
+     48,
+     19
+    ],
+    [
+     1057,
+     4577,
+     13,
+     10
+    ],
+    [
+     348,
+     281,
+     19363,
+     9
+    ],
+    [
+     274,
+     266,
+     14,
+     19446
+    ]
+   ]
+  },
+  "binary_attack_vs_benign": {
+   "precision": 0.9650866798332236,
+   "recall": 0.9632265977484779,
+   "false_positive_rate": 0.0914000114896306,
+   "roc_auc": 0.9922269615347736
+  },
+  "flagged_as_attack_by_attack_type": {
+   "benign": {
+    "rate": 0.0914000114896306,
+    "n": 17407,
+    "unseen_in_training": false
+   },
+   "ftp": {
+    "rate": 0.8400884303610906,
+    "n": 2714,
+    "unseen_in_training": false
+   },
+   "icmp": {
+    "rate": 0.9558541266794626,
+    "n": 521,
+    "unseen_in_training": false
+   },
+   "os_fingerprinting": {
+    "rate": 0.9660681278056509,
+    "n": 7574,
+    "unseen_in_training": false
+   },
+   "portscan_tcp": {
+    "rate": 0.9984956373483101,
+    "n": 9971,
+    "unseen_in_training": false
+   },
+   "portscan_udp": {
+    "rate": 0.9991853360488798,
+    "n": 2455,
+    "unseen_in_training": false
+   },
+   "slowloris": {
+    "rate": 0.9537129537129537,
+    "n": 3003,
+    "unseen_in_training": false
+   },
+   "ssh": {
+    "rate": 0.7883112470268434,
+    "n": 2943,
+    "unseen_in_training": false
+   },
+   "syn": {
+    "rate": 0.9985433357611071,
+    "n": 8238,
+    "unseen_in_training": false
+   },
+   "tcp_ack": {
+    "rate": 0.9847112117780294,
+    "n": 1766,
+    "unseen_in_training": false
+   },
+   "udp": {
+    "rate": 0.977290282712807,
+    "n": 6473,
+    "unseen_in_training": false
+   }
+  }
+ }
+}

@@ -1,0 +1,151 @@
+[
+ {
+  "case_id": "per_class-0",
+  "scenario": "per_class",
+  "row_id": 256680,
+  "truth": "benign",
+  "truth_subtype": "benign"
+ },
+ {
+  "case_id": "per_class-1",
+  "scenario": "per_class",
+  "row_id": 300695,
+  "truth": "benign",
+  "truth_subtype": "benign"
+ },
+ {
+  "case_id": "per_class-2",
+  "scenario": "per_class",
+  "row_id": 306535,
+  "truth": "benign",
+  "truth_subtype": "benign"
+ },
+ {
+  "case_id": "per_class-3",
+  "scenario": "per_class",
+  "row_id": 305994,
+  "truth": "benign",
+  "truth_subtype": "benign"
+ },
+ {
+  "case_id": "per_class-4",
+  "scenario": "per_class",
+  "row_id": 19165,
+  "truth": "bruteforce",
+  "truth_subtype": "ftp"
+ },
+ {
+  "case_id": "per_class-5",
+  "scenario": "per_class",
+  "row_id": 10066,
+  "truth": "bruteforce",
+  "truth_subtype": "ssh"
+ },
+ {
+  "case_id": "per_class-6",
+  "scenario": "per_class",
+  "row_id": 28123,
+  "truth": "bruteforce",
+  "truth_subtype": "ftp"
+ },
+ {
+  "case_id": "per_class-7",
+  "scenario": "per_class",
+  "row_id": 14009,
+  "truth": "bruteforce",
+  "truth_subtype": "ssh"
+ },
+ {
+  "case_id": "per_class-8",
+  "scenario": "per_class",
+  "row_id": 134273,
+  "truth": "dos",
+  "truth_subtype": "udp"
+ },
+ {
+  "case_id": "per_class-9",
+  "scenario": "per_class",
+  "row_id": 217443,
+  "truth": "dos",
+  "truth_subtype": "syn"
+ },
+ {
+  "case_id": "per_class-10",
+  "scenario": "per_class",
+  "row_id": 173336,
+  "truth": "dos",
+  "truth_subtype": "udp"
+ },
+ {
+  "case_id": "per_class-11",
+  "scenario": "per_class",
+  "row_id": 156290,
+  "truth": "dos",
+  "truth_subtype": "slowloris"
+ },
+ {
+  "case_id": "per_class-12",
+  "scenario": "per_class",
+  "row_id": 33820,
+  "truth": "probe",
+  "truth_subtype": "os_fingerprinting"
+ },
+ {
+  "case_id": "per_class-13",
+  "scenario": "per_class",
+  "row_id": 33796,
+  "truth": "probe",
+  "truth_subtype": "portscan_udp"
+ },
+ {
+  "case_id": "per_class-14",
+  "scenario": "per_class",
+  "row_id": 73161,
+  "truth": "probe",
+  "truth_subtype": "portscan_tcp"
+ },
+ {
+  "case_id": "per_class-15",
+  "scenario": "per_class",
+  "row_id": 67131,
+  "truth": "probe",
+  "truth_subtype": "os_fingerprinting"
+ },
+ {
+  "case_id": "tool_failure_transient-0",
+  "scenario": "tool_failure_transient",
+  "row_id": 300958,
+  "truth": "benign",
+  "truth_subtype": "benign",
+  "faults": {
+   "explain_prediction": 1
+  }
+ },
+ {
+  "case_id": "tool_failure_permanent-0",
+  "scenario": "tool_failure_permanent",
+  "row_id": 291099,
+  "truth": "benign",
+  "truth_subtype": "benign",
+  "faults": {
+   "explain_prediction": 99
+  }
+ },
+ {
+  "case_id": "invalid_input-0",
+  "scenario": "invalid_input",
+  "row_id": 999999999,
+  "truth": null,
+  "truth_subtype": null
+ },
+ {
+  "case_id": "budget-0",
+  "scenario": "budget",
+  "row_id": 298937,
+  "truth": "benign",
+  "truth_subtype": "benign",
+  "budget": {
+   "max_tool_calls": 2
+  }
+ }
+]

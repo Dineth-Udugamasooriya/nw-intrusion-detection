@@ -1,0 +1,135 @@
+{
+ "investigation_id": "7ea75416a772",
+ "case_id": "per_class-14",
+ "row_id": 73161,
+ "scenario": "per_class",
+ "status": "completed",
+ "incomplete_reason": null,
+ "missing_required_tools": [],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "bruteforce",
+  "confidence": "high",
+  "summary": "Flow 73161 is one of 303 similar short-lived TCP sessions from src_ip 172.31.0.136 to only 2 destination ports (incl. 8080), with median duration 0.000363s and small payloads (src 290B, dst 127B), 98.7% clean-closed (SF). This matches MITRE T1110 brute-force signature of many similar short sessions to the same service port. Detector agrees (bruteforce 0.81, margin 0.63).",
+  "evidence": [
+   {
+    "evidence_id": "c1.E1",
+    "call_id": "c1",
+    "finding": "Detector rf-1c0c033097 predicted bruteforce with score 0.81, margin 0.63 over benign, low_confidence=False."
+   },
+   {
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "303 pool flows from the same src_ip, only 2 distinct dst ports, 98.7% SF conn_state, median duration 0.000363s, median src_bytes 290, median dst_bytes 127."
+   },
+   {
+    "evidence_id": "c2.E3",
+    "call_id": "c2",
+    "finding": "0 of 16 numeric features outside benign p01-p99 range; most deviating dst_port z=1.7 (value 8080)."
+   },
+   {
+    "evidence_id": "c3.E1",
+    "call_id": "c3",
+    "finding": "SHAP for bruteforce: top supporting features dst_bytes (+0.106), dst_pkts (+0.090), src_bytes (+0.077), conn_state SF (+0.073), short duration (+0.041)."
+   },
+   {
+    "evidence_id": "c6.E1",
+    "call_id": "c6",
+    "finding": "MITRE ATT&CK T1110: brute force network evidence is a large number of similar short-lived sessions from the same source to the same authentication service port."
+   }
+  ],
+  "conflicts": [
+   "Individual flow features are all within benign p01-p99 range (c2.E3), so the flow alone looks benign; the intrusion signal comes from the aggregate same-source pattern (c2.E4)."
+  ],
+  "limitations": [
+   "Aggregate stats are from an evaluation-pool sample (lower bounds); true campaign size may be larger.",
+   "dst_port 8080 is not a classic SSH/FTP auth port, so the targeted service is inferred rather than confirmed.",
+   "Detector was trained on a limited set of attack variants."
+  ],
+  "recommended_action": "Block or rate-limit src_ip 172.31.0.136 toward dst 172.31.0.130:8080, enable account lockout / MFA on the service, and review the full 303-flow campaign for credential-guessing patterns."
+ },
+ "metrics": {
+  "llm_calls": 7,
+  "tool_calls": 6,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 20470,
+  "completion_tokens": 1391,
+  "llm_seconds": 245.543,
+  "tool_seconds": 0.9725,
+  "wait_seconds": 239.27,
+  "wall_seconds": 246.52,
+  "total_tokens": 21861
+ },
+ "trace_path": "exp/baseline/r1/per_class-14/traces/per_class-14.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "probe",
+ "correct": false,
+ "energy": {
+  "setup": {
+   "duration_s": 0.401,
+   "energy_j": 5.5252,
+   "cpu_energy_j": 1.5648,
+   "ram_energy_j": 3.9604,
+   "mean_cpu_power_w": 3.8996,
+   "mean_ram_power_w": 9.87,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 246.553,
+   "energy_j": 2481.052,
+   "cpu_energy_j": 15.7808,
+   "ram_energy_j": 2465.2712,
+   "mean_cpu_power_w": 0.064,
+   "mean_ram_power_w": 9.999,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.389,
+   "peak_rss_mb": 702.7,
+   "rss_start_mb": 257.6,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 4.012,
+   "peak_rss_mb": 852.9,
+   "rss_start_mb": 692.3,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

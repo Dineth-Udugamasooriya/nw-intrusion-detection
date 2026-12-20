@@ -24,6 +24,7 @@ __pycache__/
 *.h5
 *.hdf5
 *.onnx
+*.joblib
 
 # Environment and configuration files
 .env

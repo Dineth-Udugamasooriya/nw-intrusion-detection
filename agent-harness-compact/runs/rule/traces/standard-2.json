@@ -1,0 +1,631 @@
+{
+ "schema_version": "trace-v2",
+ "investigation_id": "d6a61e842bd3",
+ "started_at": "2026-12-17T20:02:22.724+00:00",
+ "finished_at": "2026-12-17T20:02:22.816+00:00",
+ "case": {
+  "case_id": "standard-2",
+  "scenario": "standard",
+  "row_id": 185996
+ },
+ "config": {
+  "budget": {
+   "max_tool_calls": 10,
+   "max_llm_calls": 14,
+   "max_total_tokens": 24000,
+   "max_seconds": 180.0,
+   "max_failures_per_tool": 2,
+   "max_invalid_actions": 3,
+   "max_final_rejections": 2,
+   "max_result_chars": 3500
+  },
+  "required_tools": [
+   "run_intrusion_detector",
+   "inspect_traffic",
+   "explain_prediction",
+   "retrieve_security_knowledge"
+  ],
+  "faults": {},
+  "backend": {
+   "backend": "rule_policy",
+   "note": "deterministic rules, no LLM"
+  },
+  "toolbox": {
+   "model_id": "rf-e64e89e69b",
+   "classes": [
+    "benign",
+    "bruteforce",
+    "dos",
+    "probe"
+   ],
+   "n_features": 20,
+   "pool_size": 63065,
+   "thresholds": {
+    "low_conf": 0.6,
+    "low_margin": 0.2
+   }
+  },
+  "prompt_version": "v2",
+  "code_sha256": {
+   "agent_harness.py": "c6a47a9491ca16f2",
+   "agent_tools.py": "30ec5146e1d58639"
+  }
+ },
+ "system_prompt": "You are a network-security investigation agent supporting a 5G O-RAN security analyst.\nOBJECTIVE: An intrusion-detection alert was raised on one network flow. Decide whether the flow is benign or an intrusion and, if an intrusion, which attack family it belongs to (classes: benign|bruteforce|dos|probe). Justify the decision only with evidence returned by your tools.\n\nTOOLS (one call per turn):\n{\"name\": \"run_intrusion_detector\", \"description\": \"Run the trained intrusion detector (Random Forest on Zeek flow features) on one flow. Returns predicted class, per-class scores, margin to the runner-up class, a low_confidence flag and the model id.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"inspect_traffic\", \"description\": \"Retrieve the flow record and compute statistics: observed feature values vs the benign reference (training data) and aggregate stats of other pool flows from the same source IP.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"include_context\": {\"type\": \"boolean\", \"default\": true, \"description\": \"add same-source-IP aggregate statistics\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8, \"description\": \"number of most-deviating features to return\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"explain_prediction\", \"description\": \"Local SHAP explanation of the detector for one flow and one target class (default: its predicted class). Use target_class to explain a competing class.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"target_class\": {\"type\": \"string\", \"enum\": [\"benign\", \"bruteforce\", \"dos\", \"probe\"], \"description\": \"class to explain\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8}}, \"required\": [\"row_id\"]}\n{\"name\": \"retrieve_security_knowledge\", \"description\": \"Search the local collection of security guidance (MITRE ATT&CK, Zeek docs, Nmap docs, NIST, RFCs). Returns passages with passage_id, source title and URL. Use short keyword queries describing the observed behaviour.\", \"args\": {\"query\": {\"type\": \"string\", \"description\": \"keywords\"}, \"k\": {\"type\": \"integer\", \"default\": 3}}, \"required\": [\"query\"]}\n\nHOW TO WORK\n- You choose the tool order, the arguments and any follow-up calls, using what earlier results showed.\n- A standard investigation needs at least one successful call to every tool above; do not give a final answer before that.\n- Evidence can be incomplete or conflicting (for example low_confidence from the detector, or detector class not matching traffic statistics or security guidance). In that case make additional, purposeful calls (for example explain the runner-up class with target_class, or search guidance for the competing hypothesis). If the conflict remains unresolved, use verdict \"insufficient_evidence\" instead of guessing.\n- The detector was trained on a limited set of attack variants and can be wrong on unseen ones.\n- If a tool result has ok=false, read the error, fix the arguments and retry, or continue without that tool. Never invent tool results.\n- Limits: at most 10 tool calls and 14 turns.\n\nOUTPUT: reply with exactly ONE JSON object and nothing else.\nTool call: {\"thought\": \"<=40 words\", \"action\": \"tool\", \"tool\": \"<tool name>\", \"args\": {...}}\nFinal answer: {\"thought\": \"...\", \"action\": \"final\", \"assessment\": {\"verdict\": \"<benign|bruteforce|dos|probe|insufficient_evidence>\", \"confidence\": \"low|medium|high\", \"summary\": \"<=80 words\", \"evidence\": [{\"evidence_id\": \"c2.E3\", \"finding\": \"specific observation restated from that evidence item\"}], \"conflicts\": [\"...\"], \"limitations\": [\"...\"], \"recommended_action\": \"...\"}}\nEvery evidence item must cite an evidence_id that appears in the \"evidence\" list of a TOOL_RESULT you received, and its finding must restate values that are in that returned result. Do not cite anything you did not receive.",
+ "steps": [
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 1015,
+   "completion_tokens": 34,
+   "raw": "{\"thought\": \"Gather evidence with run_intrusion_detector.\", \"action\": \"tool\", \"tool\": \"run_intrusion_detector\", \"args\": {\"row_id\": 185996}}",
+   "meta": null,
+   "t": 0.0
+  },
+  {
+   "type": "tool",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 185996
+   },
+   "seconds": 0.018,
+   "evidence_ids": [
+    "c1.E1"
+   ],
+   "t": 0.018
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 1213,
+   "completion_tokens": 31,
+   "raw": "{\"thought\": \"Gather evidence with inspect_traffic.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 185996}}",
+   "meta": null,
+   "t": 0.018
+  },
+  {
+   "type": "tool",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 185996,
+    "include_context": true,
+    "top_k": 8
+   },
+   "seconds": 0.0043,
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ],
+   "t": 0.022
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 1913,
+   "completion_tokens": 32,
+   "raw": "{\"thought\": \"Gather evidence with explain_prediction.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 185996}}",
+   "meta": null,
+   "t": 0.022
+  },
+  {
+   "type": "tool",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 185996,
+    "top_k": 8
+   },
+   "seconds": 0.069,
+   "evidence_ids": [
+    "c3.E1"
+   ],
+   "t": 0.091
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 2238,
+   "completion_tokens": 41,
+   "raw": "{\"thought\": \"Look up guidance on the suspected behaviour.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"denial of service flood REJ\"}}",
+   "meta": null,
+   "t": 0.091
+  },
+  {
+   "type": "tool",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "query": "denial of service flood REJ",
+    "k": 3
+   },
+   "seconds": 0.0004,
+   "evidence_ids": [
+    "c4.E1",
+    "c4.E2",
+    "c4.E3"
+   ],
+   "t": 0.092
+  },
+  {
+   "type": "llm",
+   "seconds": 0.0,
+   "prompt_tokens": 2723,
+   "completion_tokens": 201,
+   "raw": "{\"thought\": \"Enough evidence.\", \"action\": \"final\", \"assessment\": {\"verdict\": \"dos\", \"confidence\": \"high\", \"summary\": \"Flow classified as dos; evidence consistent.\", \"evidence\": [{\"evidence_id\": \"c1.E1\", \"finding\": \"Detector predicts dos with score 1.00 (margin 1.00 over probe).\"}, {\"evidence_id\": \"c2.E3\", \"finding\": \"0 of 16 numeric features lie outside the benign 1-99 percentile range.\"}, {\"evidence_id\": \"c3.E1\", \"finding\": \"Top SHAP feature for dos: dst_port=80 (+0.309).\"}, {\"evidence_id\": \"c4.E1\", \"finding\": \"Passage K07 (MITRE ATT&CK T1498: Network Denial of Service) was retrieved for the suspected behaviour.\"}, {\"evidence_id\": \"c4.E2\", \"finding\": \"Passage K15 (Understanding Denial-of-Service Attacks (CISA)) was retrieved for the suspected behaviour.\"}], \"conflicts\": [], \"limitations\": []}}",
+   "meta": null,
+   "t": 0.092
+  }
+ ],
+ "calls": [
+  {
+   "call_id": "c1",
+   "investigation_id": "d6a61e842bd3",
+   "tool": "run_intrusion_detector",
+   "args": {
+    "row_id": 185996
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:22.724+00:00",
+   "ended_at": "2026-12-17T20:02:22.742+00:00",
+   "duration_s": 0.018,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 185996,
+    "model_id": "rf-e64e89e69b",
+    "model": "RandomForestClassifier on Zeek flow features (no IPs/uid/timestamps)",
+    "predicted_class": "dos",
+    "class_scores": {
+     "benign": 4e-06,
+     "bruteforce": 2.1e-05,
+     "dos": 0.998867,
+     "probe": 0.001108
+    },
+    "runner_up": "probe",
+    "margin": 0.997759,
+    "attack_score": 0.999996,
+    "low_confidence": false,
+    "thresholds": {
+     "min_top_score": 0.6,
+     "min_margin": 0.2
+    }
+   },
+   "result_sha256": "52f308701ed23cafa52b8fd52da3499e00ac8f7621e1117c3ef2b03f2b0cf014",
+   "evidence_ids": [
+    "c1.E1"
+   ]
+  },
+  {
+   "call_id": "c2",
+   "investigation_id": "d6a61e842bd3",
+   "tool": "inspect_traffic",
+   "args": {
+    "row_id": 185996,
+    "include_context": true,
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:22.742+00:00",
+   "ended_at": "2026-12-17T20:02:22.746+00:00",
+   "duration_s": 0.0043,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "record_id": {
+     "row_id": 185996,
+     "uid": "ClhwWfuPuZU34x1Ja",
+     "src_ip": "172.16.0.3",
+     "dst_ip": "192.168.0.10"
+    },
+    "categorical_values": {
+     "proto": "tcp",
+     "service": null,
+     "conn_state": "REJ",
+     "history": "Sr"
+    },
+    "n_numeric_features_outside_benign_p01_p99": 0,
+    "n_numeric_features": 16,
+    "most_deviating_numeric_features": [
+     {
+      "feature": "is_file_transfered",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.870106,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "is_GET_mthd",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.855753,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "src_port",
+      "value": 15982.0,
+      "benign_median": 41641.0,
+      "benign_p01": 5353.0,
+      "benign_p99": 62888.4,
+      "z_vs_benign": -0.769439,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "http_trans_depth",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 175.0,
+      "z_vs_benign": -0.611285,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "ip_proto",
+      "value": 6.0,
+      "benign_median": 6.0,
+      "benign_p01": 6.0,
+      "benign_p99": 17.0,
+      "z_vs_benign": -0.513044,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_port",
+      "value": 80.0,
+      "benign_median": 80.0,
+      "benign_p01": 53.0,
+      "benign_p99": 21114.0,
+      "z_vs_benign": -0.333729,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "duration",
+      "value": 0.000371,
+      "benign_median": 16.517246,
+      "benign_p01": 0.0,
+      "benign_p99": 513.86547,
+      "z_vs_benign": -0.263037,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 80.0,
+      "benign_median": 6456.0,
+      "benign_p01": 0.0,
+      "benign_p99": 239109139.0,
+      "z_vs_benign": -0.204985,
+      "outside_benign_p01_p99": false
+     }
+    ],
+    "context_same_src_ip": {
+     "scope": "flows in the evaluation pool (a sample) with the same src_ip; counts are lower bounds",
+     "n_flows": 4375,
+     "n_distinct_dst_ports": 11,
+     "n_distinct_dst_ips": 174,
+     "conn_state_share": {
+      "REJ": 0.504,
+      "S0": 0.285,
+      "SF": 0.101
+     },
+     "service_share": {
+      "nan": 0.876,
+      "dns": 0.072,
+      "ssl": 0.038
+     },
+     "proto_share": {
+      "tcp": 0.696,
+      "udp": 0.304,
+      "icmp": 0.001
+     },
+     "median_duration": 0.001404,
+     "median_src_bytes": 0.0,
+     "median_dst_bytes": 0.0,
+     "median_src_pkts": 2.0,
+     "example_row_ids": [
+      136748,
+      201928,
+      161048,
+      293807,
+      145977
+     ]
+    }
+   },
+   "result_sha256": "71ecfb8c4abe75340d73c405c8821049065adcb688fb7f1429978eb45c8472ef",
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ]
+  },
+  {
+   "call_id": "c3",
+   "investigation_id": "d6a61e842bd3",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 185996,
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:22.746+00:00",
+   "ended_at": "2026-12-17T20:02:22.815+00:00",
+   "duration_s": 0.069,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 185996,
+    "target_class": "dos",
+    "detector_predicted_class": "dos",
+    "target_class_score": 0.998867,
+    "method": "SHAP TreeExplainer (contributions in class-probability units; base + sum = predicted prob.)",
+    "base_value": 0.249881,
+    "top_features": [
+     {
+      "feature": "dst_port",
+      "value": 80,
+      "contribution": 0.309108,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_port",
+      "value": 15982,
+      "contribution": 0.06612,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_bytes",
+      "value": 0.0,
+      "contribution": 0.06504,
+      "effect": "supports"
+     },
+     {
+      "feature": "conn_state",
+      "value": "REJ",
+      "contribution": 0.061779,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_ip_bytes",
+      "value": 80,
+      "contribution": 0.059129,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_bytes",
+      "value": 0.0,
+      "contribution": 0.053195,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 80,
+      "contribution": 0.044193,
+      "effect": "supports"
+     },
+     {
+      "feature": "duration",
+      "value": 0.000371,
+      "contribution": 0.020265,
+      "effect": "supports"
+     }
+    ]
+   },
+   "result_sha256": "067189e43b62cdef8e9599fc88dd1f7df2565bd84e0ceb055312a66594a3a70a",
+   "evidence_ids": [
+    "c3.E1"
+   ]
+  },
+  {
+   "call_id": "c4",
+   "investigation_id": "d6a61e842bd3",
+   "tool": "retrieve_security_knowledge",
+   "args": {
+    "query": "denial of service flood REJ",
+    "k": 3
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:02:22.815+00:00",
+   "ended_at": "2026-12-17T20:02:22.815+00:00",
+   "duration_s": 0.0004,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "query": "denial of service flood REJ",
+    "retrieval": "TF-IDF (1-2 grams) cosine similarity over local passages",
+    "passages": [
+     {
+      "passage_id": "K07",
+      "score": 0.302582,
+      "source_title": "MITRE ATT&CK T1498: Network Denial of Service",
+      "url": "https://attack.mitre.org/techniques/T1498/",
+      "text": "Adversaries may flood a target network or host with traffic to degrade or block availability. Direct network floods send very large numbers of packets from the attacker, and a distributed variant uses many sources at once."
+     },
+     {
+      "passage_id": "K15",
+      "score": 0.215515,
+      "source_title": "Understanding Denial-of-Service Attacks (CISA)",
+      "url": "https://www.cisa.gov/news-events/news/understanding-denial-service-attacks",
+      "text": "A denial-of-service attack prevents legitimate users from reaching a service, usually by flooding it with traffic or requests. A distributed attack (DDoS) uses many sources at the same time, which makes it harder to block by source address."
+     },
+     {
+      "passage_id": "K08",
+      "score": 0.208123,
+      "source_title": "MITRE ATT&CK T1499: Endpoint Denial of Service",
+      "url": "https://attack.mitre.org/techniques/T1499/",
+      "text": "Endpoint denial of service exhausts the resources of a single host or service instead of the whole network. It covers operating-system level exhaustion such as SYN floods and application-level exhaustion such as floods of HTTP requests."
+     }
+    ]
+   },
+   "result_sha256": "bd56ee2809761e47b9df6e76e967adf1eda609333a34ce196e6936509ac1812d",
+   "evidence_ids": [
+    "c4.E1",
+    "c4.E2",
+    "c4.E3"
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "c1.E1",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "kind": "prediction",
+   "path": "",
+   "summary": "detector rf-e64e89e69b predicted dos (score 1.00, margin 1.00 over probe, low_confidence=False)"
+  },
+  {
+   "evidence_id": "c2.E1",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "record",
+   "path": "/record_id",
+   "summary": "flow record row_id=185996 uid=ClhwWfuPuZU34x1Ja"
+  },
+  {
+   "evidence_id": "c2.E2",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "categorical_values",
+   "path": "/categorical_values",
+   "summary": "observed proto=tcp, service=None, conn_state=REJ, history=Sr"
+  },
+  {
+   "evidence_id": "c2.E3",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "benign_comparison",
+   "path": "/most_deviating_numeric_features",
+   "summary": "0 of 16 numeric features outside the benign p01-p99 range; most deviating: is_file_transfered (z=-0.9), is_GET_mthd (z=-0.9), src_port (z=-0.8)"
+  },
+  {
+   "evidence_id": "c2.E4",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "source_context",
+   "path": "/context_same_src_ip",
+   "summary": "4375 pool flows from the same src_ip, 11 distinct dst ports"
+  },
+  {
+   "evidence_id": "c3.E1",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "kind": "explanation",
+   "path": "",
+   "summary": "SHAP for class dos (score 1.00); top: dst_port (+0.309), src_port (+0.066), dst_bytes (+0.065)"
+  },
+  {
+   "evidence_id": "c4.E1",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/0",
+   "summary": "K07: MITRE ATT&CK T1498: Network Denial of Service"
+  },
+  {
+   "evidence_id": "c4.E2",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/1",
+   "summary": "K15: Understanding Denial-of-Service Attacks (CISA)"
+  },
+  {
+   "evidence_id": "c4.E3",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/2",
+   "summary": "K08: MITRE ATT&CK T1499: Endpoint Denial of Service"
+  }
+ ],
+ "result": {
+  "investigation_id": "d6a61e842bd3",
+  "case_id": "standard-2",
+  "row_id": 185996,
+  "scenario": "standard",
+  "status": "completed",
+  "incomplete_reason": null,
+  "missing_required_tools": [],
+  "generated_by": "agent",
+  "assessment": {
+   "verdict": "dos",
+   "confidence": "high",
+   "summary": "Flow classified as dos; evidence consistent.",
+   "evidence": [
+    {
+     "evidence_id": "c1.E1",
+     "call_id": "c1",
+     "finding": "Detector predicts dos with score 1.00 (margin 1.00 over probe)."
+    },
+    {
+     "evidence_id": "c2.E3",
+     "call_id": "c2",
+     "finding": "0 of 16 numeric features lie outside the benign 1-99 percentile range."
+    },
+    {
+     "evidence_id": "c3.E1",
+     "call_id": "c3",
+     "finding": "Top SHAP feature for dos: dst_port=80 (+0.309)."
+    },
+    {
+     "evidence_id": "c4.E1",
+     "call_id": "c4",
+     "finding": "Passage K07 (MITRE ATT&CK T1498: Network Denial of Service) was retrieved for the suspected behaviour."
+    },
+    {
+     "evidence_id": "c4.E2",
+     "call_id": "c4",
+     "finding": "Passage K15 (Understanding Denial-of-Service Attacks (CISA)) was retrieved for the suspected behaviour."
+    }
+   ],
+   "conflicts": [],
+   "limitations": [],
+   "recommended_action": ""
+  },
+  "metrics": {
+   "llm_calls": 5,
+   "tool_calls": 4,
+   "tool_failures": 0,
+   "cache_hits": 0,
+   "invalid_actions": 0,
+   "final_rejections": 0,
+   "prompt_tokens": 9102,
+   "completion_tokens": 339,
+   "llm_seconds": 0.0,
+   "tool_seconds": 0.0917,
+   "wait_seconds": 0.0,
+   "wall_seconds": 0.092,
+   "total_tokens": 9441
+  }
+ }
+}

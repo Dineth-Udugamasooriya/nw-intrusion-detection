@@ -1,0 +1,192 @@
+{
+ "file": "./kagglehub_cache/datasets/netslabdemo/netslab-5g-oran-idd/versions/4/Network_Dataset.csv",
+ "classes_kept": [
+  "benign",
+  "dos",
+  "probe",
+  "bruteforce"
+ ],
+ "max_per_class": 100000,
+ "split": "stratified random on attack_type",
+ "sizes_train_val_test": [
+  189192,
+  63064,
+  63065
+ ],
+ "numeric_features": [
+  "src_port",
+  "dst_port",
+  "duration",
+  "src_bytes",
+  "dst_bytes",
+  "missed_bytes",
+  "src_pkts",
+  "src_ip_bytes",
+  "dst_pkts",
+  "dst_ip_bytes",
+  "ip_proto",
+  "http_trans_depth",
+  "files_total_bytes",
+  "is_GET_mthd",
+  "http_status_error",
+  "is_file_transfered"
+ ],
+ "categorical_features": [
+  "proto",
+  "service",
+  "conn_state",
+  "history"
+ ],
+ "dropped_cols": [
+  "_source_file",
+  "attack_category",
+  "attack_type",
+  "cellid",
+  "dst_ip",
+  "frame.time",
+  "rnti",
+  "src_ip",
+  "timestamp",
+  "traffic_type",
+  "ue_id",
+  "uid"
+ ],
+ "tuning": {
+  "selected_on": "validation macro-F1",
+  "param_grid": {
+   "rf__n_estimators": [
+    100,
+    200
+   ],
+   "rf__max_depth": [
+    15,
+    20,
+    null
+   ],
+   "rf__min_samples_leaf": [
+    1,
+    2
+   ],
+   "rf__max_features": [
+    "sqrt"
+   ]
+  },
+  "best_params": {
+   "rf__max_depth": null,
+   "rf__max_features": "sqrt",
+   "rf__min_samples_leaf": 2,
+   "rf__n_estimators": 200
+  },
+  "best_val_macro_f1": 0.9061962986264507,
+  "all_configurations": [
+   {
+    "params": {
+     "rf__max_depth": 15,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.8869268536444673
+   },
+   {
+    "params": {
+     "rf__max_depth": 15,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.8865304421736083
+   },
+   {
+    "params": {
+     "rf__max_depth": 15,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.8850978156312576
+   },
+   {
+    "params": {
+     "rf__max_depth": 15,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.8855427887056063
+   },
+   {
+    "params": {
+     "rf__max_depth": 20,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.8969198433946624
+   },
+   {
+    "params": {
+     "rf__max_depth": 20,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.8967727666972793
+   },
+   {
+    "params": {
+     "rf__max_depth": 20,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.8942546971546035
+   },
+   {
+    "params": {
+     "rf__max_depth": 20,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.8944659802243702
+   },
+   {
+    "params": {
+     "rf__max_depth": null,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.9053988328849569
+   },
+   {
+    "params": {
+     "rf__max_depth": null,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 1,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.9058651470482013
+   },
+   {
+    "params": {
+     "rf__max_depth": null,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 100
+    },
+    "val_macro_f1": 0.9057969171340532
+   },
+   {
+    "params": {
+     "rf__max_depth": null,
+     "rf__max_features": "sqrt",
+     "rf__min_samples_leaf": 2,
+     "rf__n_estimators": 200
+    },
+    "val_macro_f1": 0.9061962986264507
+   }
+  ]
+ }
+}

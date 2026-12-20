@@ -396,6 +396,7 @@ class Investigator:
 
     def run(self, case):
         B, t0 = self.budget, time.time()
+        print(f"[agent] investigating {case['case_id']} with {self.backend.describe()}", flush=True)
 
         inv_id = uuid.uuid4().hex[:12] # inv_id is a unique identifier for this investigation run
         started_at = _now()
@@ -462,12 +463,15 @@ class Investigator:
         while final is None:
             reason = self._budget_reason(M, t0, msgs)
             if reason:
+                print(f"[agent] stopping: {reason}", flush=True)
                 break
             ts = time.time()
+            print(f"[agent] requesting model response ({M['llm_calls'] + 1}/{B.max_llm_calls})", flush=True)
 
             try:
                 out = self.backend.chat(msgs, state)
             except Exception as e:
+                print(f"[agent] model request failed: {type(e).__name__}: {e}", flush=True)
                 log(type="llm_error", error=f"{type(e).__name__}: {e}")
                 reason = "llm_backend_error"
                 break
@@ -482,12 +486,15 @@ class Investigator:
 
             M["wait_seconds"] += float((out.get("meta") or {}).get("wait_s", 0.0))   # throttle/retry waiting
 
+            print(f"[agent] received response in {dt:.1f}s "
+                  f"({out['prompt_tokens']} prompt + {out['completion_tokens']} completion tokens)", flush=True)
             log(type="llm", seconds=round(dt, 3), prompt_tokens=out["prompt_tokens"],
                 completion_tokens=out["completion_tokens"], raw=text[:8000], meta=out.get("meta"))
             try:
                 kind, payload = parse_action(extract_json(text))
             except Exception as e:
                 M["invalid_actions"] += 1
+                print(f"[agent] invalid model response: {e}", flush=True)
                 log(type="harness", event="invalid_output", detail=str(e))
                 if M["invalid_actions"] > B.max_invalid_actions:
                     reason = "too_many_invalid_actions"
@@ -497,6 +504,7 @@ class Investigator:
 
             if kind == "tool":
                 name, args = payload
+                print(f"[agent] requested tool: {name}", flush=True)
                 if must_finalize:
                     reason = "tool_call_budget_exhausted"
                     break
@@ -511,6 +519,7 @@ class Investigator:
                     call["args"] = norm = self.tb.validate(name, args)
                 except ToolError as e:
                     M["invalid_actions"] += 1
+                    print(f"[agent] rejected tool {name}: {e}", flush=True)
                     reject(call, "invalid_arguments" if name in self.tb.tool_names else "unknown_tool", str(e))
                     if M["invalid_actions"] > B.max_invalid_actions:
                         reason = "too_many_invalid_actions"
@@ -530,6 +539,7 @@ class Investigator:
                                 result_sha256=prior["result_sha256"], evidence_ids=list(prior["evidence_ids"]))
                     close(call, "cached")
                     M["cache_hits"] += 1
+                    print(f"[agent] using cached result for {name} ({prior['call_id']})", flush=True)
                     log(type="tool", call_id=call["call_id"], tool=name, ok=True, status="cached", cached_from=prior["call_id"], args=norm)
                     feed({"call_id": call["call_id"], "tool": name, "ok": True, "cached_from": prior["call_id"],
                           "note": "identical to an earlier call; result unchanged", "evidence": ev_list(call)})
@@ -546,6 +556,7 @@ class Investigator:
                 call["executed"] = True
                 ts = time.time()
                 call["started_at"] = _now()
+                print(f"[agent] running {name} ({M['tool_calls']}/{B.max_tool_calls})", flush=True)
 
                 try:
                     if faults.get(name, 0) > 0:
@@ -588,6 +599,8 @@ class Investigator:
 
                 if call["ok"]:
                     close(call, "success")
+                    print(f"[agent] {name} completed in {call['duration_s']:.2f}s "
+                          f"(evidence: {len(call['evidence_ids'])})", flush=True)
                     log(type="tool", call_id=call["call_id"], tool=name, ok=True, status="success", args=norm,
                         seconds=call["duration_s"], evidence_ids=call["evidence_ids"])
                     feed({"call_id": call["call_id"], "tool": name, "ok": True, "evidence": ev_list(call), "result": call["result"]})
@@ -597,6 +610,7 @@ class Investigator:
                     if fails[name] >= B.max_failures_per_tool:
                         state["unavailable"].add(name)
                     close(call, "failed")
+                    print(f"[agent] {name} failed after {call['duration_s']:.2f}s: {call['error']}", flush=True)
                     feed({"call_id": call["call_id"], "tool": name, "ok": False, "error_type": call["error_type"],
                           "error": call["error"] + (" (tool now disabled)" if name in state["unavailable"] else "")})
                 continue
@@ -612,10 +626,12 @@ class Investigator:
             if (errs or fixable) and not must_finalize and M["final_rejections"] < B.max_final_rejections:
                 M["final_rejections"] += 1
                 issues = errs + ([f"no successful call yet to: {', '.join(fixable)}"] if fixable else [])
+                print(f"[agent] final assessment rejected; continuing investigation: {'; '.join(issues)}", flush=True)
                 log(type="harness", event="final_rejected", detail=issues)
                 msgs.append({"role": "user", "content": "FINAL_REJECTED: " + "; ".join(issues) + ". Continue the investigation."})
                 continue
             final = {"assessment": clean, "errors": errs}
+            print(f"[agent] final assessment received: {clean.get('verdict', 'invalid')}", flush=True)
 
         # ------------------------------------------------------------ outcome
         ok_tools = {c["tool"] for c in calls if c["ok"]}

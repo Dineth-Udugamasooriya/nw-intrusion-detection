@@ -1,0 +1,133 @@
+{
+ "investigation_id": "23f083a99d40",
+ "case_id": "per_class-7",
+ "row_id": 14009,
+ "scenario": "per_class",
+ "status": "completed",
+ "incomplete_reason": null,
+ "missing_required_tools": [],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "probe",
+  "confidence": "medium",
+  "summary": "The flow is a tiny one-way UDP packet (src_bytes=28, dst_bytes=0, conn_state=S0, history=D) from a source IP that opened 11624 flows to 5131 distinct destination ports across 495 destination IPs. This matches MITRE ATT&CK T1046 network service discovery / UDP scan (probe). The detector was low-confidence (benign 0.50 vs bruteforce 0.40), but the source-IP aggregate context strongly indicates scanning.",
+  "evidence": [
+   {
+    "evidence_id": "c2.E2",
+    "call_id": "c2",
+    "finding": "Observed proto=udp, conn_state=S0, history=D (one-way UDP, no response)."
+   },
+   {
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "11624 pool flows from the same src_ip to 5131 distinct dst ports and 495 distinct dst IPs."
+   },
+   {
+    "evidence_id": "c3.E1",
+    "call_id": "c3",
+    "finding": "SHAP for probe: src_bytes=28, src_ip_bytes=140, dst_bytes=0 \u2014 tiny one-way flow consistent with scan probe."
+   },
+   {
+    "evidence_id": "c4.E1",
+    "call_id": "c4",
+    "finding": "MITRE T1046: one source opening many short connections to many different destination ports/hosts with almost no payload = network service discovery."
+   },
+   {
+    "evidence_id": "c4.E3",
+    "call_id": "c4",
+    "finding": "Nmap UDP scan: many tiny one-way UDP flows with little or no response data, easy to confuse with low-volume traffic."
+   }
+  ],
+  "conflicts": [
+   "Detector predicted benign (0.50) with low_confidence=True and bruteforce as runner-up (0.40), conflicting with the strong scanning signature in the source-IP aggregate context."
+  ],
+  "limitations": [
+   "Detector was low-confidence (margin 0.10 < 0.2 threshold); per-flow features alone were within benign p01-p99 range, so the verdict relies heavily on the same-source-IP aggregate context rather than the single flow's own features."
+  ],
+  "recommended_action": "Treat source IP 172.16.0.2 as a likely scanner; correlate its full flow set, rate-limit or block the source, and review the 495 destination hosts for follow-on activity."
+ },
+ "metrics": {
+  "llm_calls": 6,
+  "tool_calls": 5,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 15615,
+  "completion_tokens": 1086,
+  "llm_seconds": 184.342,
+  "tool_seconds": 0.9005,
+  "wait_seconds": 179.214,
+  "wall_seconds": 185.248,
+  "total_tokens": 16701
+ },
+ "trace_path": "exp/baseline/r1/per_class-7/traces/per_class-7.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "bruteforce",
+ "correct": false,
+ "energy": {
+  "setup": {
+   "duration_s": 0.376,
+   "energy_j": 5.2543,
+   "cpu_energy_j": 1.4871,
+   "ram_energy_j": 3.7672,
+   "mean_cpu_power_w": 3.9504,
+   "mean_ram_power_w": 10.007,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 185.26,
+   "energy_j": 1865.1376,
+   "cpu_energy_j": 12.5859,
+   "ram_energy_j": 1852.5517,
+   "mean_cpu_power_w": 0.0679,
+   "mean_ram_power_w": 10.0,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.368,
+   "peak_rss_mb": 702.9,
+   "rss_start_mb": 257.5,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 3.205,
+   "peak_rss_mb": 857.5,
+   "rss_start_mb": 692.4,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

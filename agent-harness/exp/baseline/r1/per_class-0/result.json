@@ -1,0 +1,137 @@
+{
+ "investigation_id": "0f68f9e0ebfb",
+ "case_id": "per_class-0",
+ "row_id": 256680,
+ "scenario": "per_class",
+ "status": "completed",
+ "incomplete_reason": null,
+ "missing_required_tools": [],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "benign",
+  "confidence": "high",
+  "summary": "Flow 256680 is a normal TCP/SSL (HTTPS) connection from 172.16.0.4 to 52.109.28.46:443. The detector predicts benign with score 0.98 and margin 0.97. All 16 numeric features fall within the benign p01-p99 range. SHAP top contributors (dst_bytes, src_bytes, dst_port=443, service=ssl) all support benign. The source IP shows 2939 flows across 208 destinations, consistent with normal browsing. RSTO is a standard Zeek state meaning the originator aborted with a RST.",
+  "evidence": [
+   {
+    "evidence_id": "c1.E1",
+    "call_id": "c1",
+    "finding": "Detector rf-1c0c033097 predicted benign with score 0.983, margin 0.972 over runner-up dos, low_confidence=False"
+   },
+   {
+    "evidence_id": "c2.E3",
+    "call_id": "c2",
+    "finding": "0 of 16 numeric features outside the benign p01-p99 range; most deviating feature is_file_transfered has z=1.1 but is still within range"
+   },
+   {
+    "evidence_id": "c2.E2",
+    "call_id": "c2",
+    "finding": "Observed proto=tcp, service=ssl, conn_state=RSTO, history=ShADTdttR \u2014 consistent with a normal HTTPS session aborted by the client"
+   },
+   {
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "2939 pool flows from the same src_ip across 14 distinct dst ports and 208 distinct dst IPs, with 90.2% in SF state \u2014 typical of normal browsing traffic"
+   },
+   {
+    "evidence_id": "c3.E1",
+    "call_id": "c3",
+    "finding": "SHAP top features for benign class: dst_bytes (+0.136), src_bytes (+0.106), dst_port=443 (+0.080), all supporting the benign prediction"
+   },
+   {
+    "evidence_id": "c4.E1",
+    "call_id": "c4",
+    "finding": "Zeek docs confirm RSTO means the connection was established and the originator aborted with a RST \u2014 a normal termination pattern"
+   }
+  ],
+  "conflicts": [],
+  "limitations": [
+   "Detector was trained on a limited set of attack variants; unseen attack types could be misclassified as benign",
+   "Source-IP aggregate stats are from an evaluation pool sample and are lower bounds"
+  ],
+  "recommended_action": "No action required. The alert is a false positive. Optionally review the alerting threshold for this flow signature to reduce similar false positives."
+ },
+ "metrics": {
+  "llm_calls": 5,
+  "tool_calls": 4,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 11702,
+  "completion_tokens": 933,
+  "llm_seconds": 124.666,
+  "tool_seconds": 0.651,
+  "wait_seconds": 119.313,
+  "wall_seconds": 125.321,
+  "total_tokens": 12635
+ },
+ "trace_path": "exp/baseline/r1/per_class-0/traces/per_class-0.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "benign",
+ "correct": true,
+ "energy": {
+  "setup": {
+   "duration_s": 0.364,
+   "energy_j": 4.9597,
+   "cpu_energy_j": 1.3694,
+   "ram_energy_j": 3.5904,
+   "mean_cpu_power_w": 3.7631,
+   "mean_ram_power_w": 9.866,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 125.357,
+   "energy_j": 1262.0019,
+   "cpu_energy_j": 8.7199,
+   "ram_energy_j": 1253.282,
+   "mean_cpu_power_w": 0.0696,
+   "mean_ram_power_w": 9.998,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.354,
+   "peak_rss_mb": 704.0,
+   "rss_start_mb": 257.4,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 2.199,
+   "peak_rss_mb": 852.2,
+   "rss_start_mb": 693.1,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

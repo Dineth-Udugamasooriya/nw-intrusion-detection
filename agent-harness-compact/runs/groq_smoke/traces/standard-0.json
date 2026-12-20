@@ -1,0 +1,674 @@
+{
+ "schema_version": "trace-v2",
+ "investigation_id": "315604dd021f",
+ "started_at": "2026-12-17T20:07:57.845+00:00",
+ "finished_at": "2026-12-17T20:10:08.391+00:00",
+ "case": {
+  "case_id": "standard-0",
+  "scenario": "standard",
+  "row_id": 241160
+ },
+ "config": {
+  "budget": {
+   "max_tool_calls": 10,
+   "max_llm_calls": 14,
+   "max_total_tokens": 40000,
+   "max_seconds": 900.0,
+   "max_failures_per_tool": 2,
+   "max_invalid_actions": 3,
+   "max_final_rejections": 2,
+   "max_result_chars": 3500
+  },
+  "required_tools": [
+   "run_intrusion_detector",
+   "inspect_traffic",
+   "explain_prediction",
+   "retrieve_security_knowledge"
+  ],
+  "faults": {},
+  "backend": {
+   "backend": "openai_compatible",
+   "provider": "Groq",
+   "base_url": "https://api.groq.com/openai/v1",
+   "model": "qwen/qwen3.8-27b",
+   "temperature": 0.7,
+   "max_tokens": 800,
+   "seed": 0,
+   "json_mode": false,
+   "min_interval_s": 0.0,
+   "max_retries": 5,
+   "extra_body": {
+    "reasoning_effort": "none"
+   },
+   "tpm_limit": 7000,
+   "rpm_limit": 9
+  },
+  "toolbox": {
+   "model_id": "rf-e64e89e69b",
+   "classes": [
+    "benign",
+    "bruteforce",
+    "dos",
+    "probe"
+   ],
+   "n_features": 20,
+   "pool_size": 63065,
+   "thresholds": {
+    "low_conf": 0.6,
+    "low_margin": 0.2
+   }
+  },
+  "prompt_version": "v2",
+  "code_sha256": {
+   "agent_harness.py": "c6a47a9491ca16f2",
+   "agent_tools.py": "30ec5146e1d58639"
+  }
+ },
+ "system_prompt": "You are a network-security investigation agent supporting a 5G O-RAN security analyst.\nOBJECTIVE: An intrusion-detection alert was raised on one network flow. Decide whether the flow is benign or an intrusion and, if an intrusion, which attack family it belongs to (classes: benign|bruteforce|dos|probe). Justify the decision only with evidence returned by your tools.\n\nTOOLS (one call per turn):\n{\"name\": \"run_intrusion_detector\", \"description\": \"Run the trained intrusion detector (Random Forest on Zeek flow features) on one flow. Returns predicted class, per-class scores, margin to the runner-up class, a low_confidence flag and the model id.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"inspect_traffic\", \"description\": \"Retrieve the flow record and compute statistics: observed feature values vs the benign reference (training data) and aggregate stats of other pool flows from the same source IP.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"include_context\": {\"type\": \"boolean\", \"default\": true, \"description\": \"add same-source-IP aggregate statistics\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8, \"description\": \"number of most-deviating features to return\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"explain_prediction\", \"description\": \"Local SHAP explanation of the detector for one flow and one target class (default: its predicted class). Use target_class to explain a competing class.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"target_class\": {\"type\": \"string\", \"enum\": [\"benign\", \"bruteforce\", \"dos\", \"probe\"], \"description\": \"class to explain\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8}}, \"required\": [\"row_id\"]}\n{\"name\": \"retrieve_security_knowledge\", \"description\": \"Search the local collection of security guidance (MITRE ATT&CK, Zeek docs, Nmap docs, NIST, RFCs). Returns passages with passage_id, source title and URL. Use short keyword queries describing the observed behaviour.\", \"args\": {\"query\": {\"type\": \"string\", \"description\": \"keywords\"}, \"k\": {\"type\": \"integer\", \"default\": 3}}, \"required\": [\"query\"]}\n\nHOW TO WORK\n- You choose the tool order, the arguments and any follow-up calls, using what earlier results showed.\n- A standard investigation needs at least one successful call to every tool above; do not give a final answer before that.\n- Evidence can be incomplete or conflicting (for example low_confidence from the detector, or detector class not matching traffic statistics or security guidance). In that case make additional, purposeful calls (for example explain the runner-up class with target_class, or search guidance for the competing hypothesis). If the conflict remains unresolved, use verdict \"insufficient_evidence\" instead of guessing.\n- The detector was trained on a limited set of attack variants and can be wrong on unseen ones.\n- If a tool result has ok=false, read the error, fix the arguments and retry, or continue without that tool. Never invent tool results.\n- Limits: at most 10 tool calls and 14 turns.\n\nOUTPUT: reply with exactly ONE JSON object and nothing else.\nTool call: {\"thought\": \"<=40 words\", \"action\": \"tool\", \"tool\": \"<tool name>\", \"args\": {...}}\nFinal answer: {\"thought\": \"...\", \"action\": \"final\", \"assessment\": {\"verdict\": \"<benign|bruteforce|dos|probe|insufficient_evidence>\", \"confidence\": \"low|medium|high\", \"summary\": \"<=80 words\", \"evidence\": [{\"evidence_id\": \"c2.E3\", \"finding\": \"specific observation restated from that evidence item\"}], \"conflicts\": [\"...\"], \"limitations\": [\"...\"], \"recommended_action\": \"...\"}}\nEvery evidence item must cite an evidence_id that appears in the \"evidence\" list of a TOOL_RESULT you received, and its finding must restate values that are in that returned result. Do not cite anything you did not receive.",
+ "steps": [
+  {
+   "type": "llm",
+   "seconds": 7.174,
+   "prompt_tokens": 990,
+   "completion_tokens": 51,
+   "raw": "{\"thought\": \"Start by running the trained detector on the flow to get predicted class and confidence.\", \"action\": \"tool\", \"tool\": \"run_intrusion_detector\", \"args\": {\"row_id\": 241160}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_393c8d7a03",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 7.175
+  },
+  {
+   "type": "tool",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 241160
+   },
+   "seconds": 0.0599,
+   "evidence_ids": [
+    "c1.E1"
+   ],
+   "t": 7.235
+  },
+  {
+   "type": "llm",
+   "seconds": 0.422,
+   "prompt_tokens": 1309,
+   "completion_tokens": 61,
+   "raw": "{\"thought\": \"Detector says benign with high margin. Verify with traffic stats vs benign reference.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 241160, \"include_context\": true, \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_21e59ac2de",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 7.657
+  },
+  {
+   "type": "tool",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 241160,
+    "include_context": true,
+    "top_k": 8
+   },
+   "seconds": 0.0108,
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ],
+   "t": 7.669
+  },
+  {
+   "type": "llm",
+   "seconds": 0.535,
+   "prompt_tokens": 2555,
+   "completion_tokens": 79,
+   "raw": "{\"thought\": \"Flow is SSL/TCP on port 443, conn_state S1, all features within benign range. Explain detector prediction to satisfy tool requirement.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 241160, \"target_class\": \"benign\", \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_21e59ac2de",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 8.204
+  },
+  {
+   "type": "tool",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 241160,
+    "target_class": "benign",
+    "top_k": 8
+   },
+   "seconds": 0.4899,
+   "evidence_ids": [
+    "c3.E1"
+   ],
+   "t": 8.694
+  },
+  {
+   "type": "llm",
+   "seconds": 59.769,
+   "prompt_tokens": 3065,
+   "completion_tokens": 74,
+   "raw": "{\"thought\": \"Now retrieve security knowledge for benign SSL/TCP long session to validate against guidance.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"ssl tcp port 443 conn_state S1 long duration session HTTP history ShAaDTdtTt benign\", \"k\": 3}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_21e59ac2de",
+    "http_retries": 0,
+    "wait_s": 59.112
+   },
+   "t": 68.464
+  },
+  {
+   "type": "tool",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "query": "ssl tcp port 443 conn_state S1 long duration session HTTP history ShAaDTdtTt benign",
+    "k": 3
+   },
+   "seconds": 0.0023,
+   "evidence_ids": [
+    "c4.E1",
+    "c4.E2",
+    "c4.E3"
+   ],
+   "t": 68.467
+  },
+  {
+   "type": "llm",
+   "seconds": 62.077,
+   "prompt_tokens": 3713,
+   "completion_tokens": 632,
+   "raw": "{\"thought\": \"History ShAaDTdtTt shows full SYN/SYN-ACK/ACK handshake with bidirectional data and no RST/FIN, consistent with a long-lived established SSL session. 8524/7312 bytes exchanged over 97s is moderate, not low-and-slow. All evidence points benign.\", \"action\": \"final\", \"assessment\": {\"verdict\": \"benign\", \"confidence\": \"high\", \"summary\": \"Flow is a TCP/SSL session on dst_port 443 with conn_state S1 (established, not terminated) and history ShAaDTdtTt (full handshake plus bidirectional data, no RST/FIN). All 16 numeric features fall within the benign p01-p99 range, and the detector predicts benign with score 0.91 and margin 0.85 over bruteforce, low_confidence=False. SHAP top features (dst_bytes, src_bytes, dst_port 443, history) all support benign. Bytes/duration are moderate, inconsistent with Slowloris-style low-and-slow.\", \"evidence\": [{\"evidence_id\": \"c1.E1\", \"finding\": \"Detector rf-e64e89e69b predicted benign with score 0.91, margin 0.85 over runner-up bruteforce, low_confidence=False.\"}, {\"evidence_id\": \"c2.E2\", \"finding\": \"Observed proto=tcp, service=ssl, conn_state=S1, history=ShAaDTdtTt.\"}, {\"evidence_id\": \"c2.E3\", \"finding\": \"0 of 16 numeric features outside the benign p01-p99 range; largest |z| was 0.87 (is_file_transfered).\"}, {\"evidence_id\": \"c3.E1\", \"finding\": \"SHAP for class benign: top positive contributors dst_bytes (+0.120), src_bytes (+0.117), src_ip_bytes (+0.080), dst_port (+0.074).\"}, {\"evidence_id\": \"c4.E1\", \"finding\": \"Zeek docs: S1 means the connection was established and not terminated; S alone (no H/A/D) is typical of scans/SYN floods, which this flow is not.\"}], \"conflicts\": [], \"limitations\": [\"Source-IP context shows 18674 pool flows with 5057 distinct dst ports, a pattern more typical of probing; however, that is aggregate context, not this specific flow's behaviour.\", \"Detector was trained on a limited set of attack variants and may miss unseen attacks.\"], \"recommended_action\": \"No immediate action; close the alert as a false positive. Optionally monitor the source IP 172.31.0.134 for a sustained rise in distinct dst ports / REJ share, which would warrant a separate probe investigation.\"}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_a1293f40b5",
+    "http_retries": 0,
+    "wait_s": 60.195
+   },
+   "t": 130.545
+  }
+ ],
+ "calls": [
+  {
+   "call_id": "c1",
+   "investigation_id": "315604dd021f",
+   "tool": "run_intrusion_detector",
+   "args": {
+    "row_id": 241160
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:08:05.020+00:00",
+   "ended_at": "2026-12-17T20:08:05.080+00:00",
+   "duration_s": 0.0599,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 241160,
+    "model_id": "rf-e64e89e69b",
+    "model": "RandomForestClassifier on Zeek flow features (no IPs/uid/timestamps)",
+    "predicted_class": "benign",
+    "class_scores": {
+     "benign": 0.906405,
+     "bruteforce": 0.059304,
+     "dos": 0.02586,
+     "probe": 0.008431
+    },
+    "runner_up": "bruteforce",
+    "margin": 0.847101,
+    "attack_score": 0.093595,
+    "low_confidence": false,
+    "thresholds": {
+     "min_top_score": 0.6,
+     "min_margin": 0.2
+    }
+   },
+   "result_sha256": "92db16edfa4a88b148794440452fa57d0a348b312944de232ce3be4e91467591",
+   "evidence_ids": [
+    "c1.E1"
+   ]
+  },
+  {
+   "call_id": "c2",
+   "investigation_id": "315604dd021f",
+   "tool": "inspect_traffic",
+   "args": {
+    "row_id": 241160,
+    "include_context": true,
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:08:05.503+00:00",
+   "ended_at": "2026-12-17T20:08:05.514+00:00",
+   "duration_s": 0.0108,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "record_id": {
+     "row_id": 241160,
+     "uid": "CErqKzLQHmGE3N2Xd",
+     "src_ip": "172.31.0.134",
+     "dst_ip": "176.58.92.144"
+    },
+    "categorical_values": {
+     "proto": "tcp",
+     "service": "ssl",
+     "conn_state": "S1",
+     "history": "ShAaDTdtTt"
+    },
+    "n_numeric_features_outside_benign_p01_p99": 0,
+    "n_numeric_features": 16,
+    "most_deviating_numeric_features": [
+     {
+      "feature": "is_file_transfered",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.870106,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "is_GET_mthd",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.855753,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "src_port",
+      "value": 48517.0,
+      "benign_median": 41641.0,
+      "benign_p01": 5353.0,
+      "benign_p99": 62888.4,
+      "z_vs_benign": 0.694504,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "http_trans_depth",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 175.0,
+      "z_vs_benign": -0.611285,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "ip_proto",
+      "value": 6.0,
+      "benign_median": 6.0,
+      "benign_p01": 6.0,
+      "benign_p99": 17.0,
+      "z_vs_benign": -0.513044,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "duration",
+      "value": 97.293995,
+      "benign_median": 16.517246,
+      "benign_p01": 0.0,
+      "benign_p99": 513.86547,
+      "z_vs_benign": 0.456142,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_port",
+      "value": 443.0,
+      "benign_median": 80.0,
+      "benign_p01": 53.0,
+      "benign_p99": 21114.0,
+      "z_vs_benign": -0.239346,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 23094.0,
+      "benign_median": 6456.0,
+      "benign_p01": 0.0,
+      "benign_p99": 239109139.0,
+      "z_vs_benign": -0.204417,
+      "outside_benign_p01_p99": false
+     }
+    ],
+    "context_same_src_ip": {
+     "scope": "flows in the evaluation pool (a sample) with the same src_ip; counts are lower bounds",
+     "n_flows": 18674,
+     "n_distinct_dst_ports": 5057,
+     "n_distinct_dst_ips": 596,
+     "conn_state_share": {
+      "REJ": 0.429,
+      "SF": 0.272,
+      "S0": 0.156
+     },
+     "service_share": {
+      "nan": 0.712,
+      "http": 0.165,
+      "ssl": 0.051
+     },
+     "proto_share": {
+      "tcp": 0.804,
+      "udp": 0.194,
+      "icmp": 0.002
+     },
+     "median_duration": 0.000321,
+     "median_src_bytes": 0.0,
+     "median_dst_bytes": 0.0,
+     "median_src_pkts": 2.0,
+     "example_row_ids": [
+      136400,
+      214392,
+      125120,
+      169551,
+      276405
+     ]
+    }
+   },
+   "result_sha256": "a628027f09af19bec30cf242f92e8570f04184929349bc72964eee7ab7bd7062",
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ]
+  },
+  {
+   "call_id": "c3",
+   "investigation_id": "315604dd021f",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 241160,
+    "target_class": "benign",
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:08:06.049+00:00",
+   "ended_at": "2026-12-17T20:08:06.539+00:00",
+   "duration_s": 0.4899,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 241160,
+    "target_class": "benign",
+    "detector_predicted_class": "benign",
+    "target_class_score": 0.906405,
+    "method": "SHAP TreeExplainer (contributions in class-probability units; base + sum = predicted prob.)",
+    "base_value": 0.249948,
+    "top_features": [
+     {
+      "feature": "dst_bytes",
+      "value": 8524.0,
+      "contribution": 0.119689,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_bytes",
+      "value": 7312.0,
+      "contribution": 0.11659,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_ip_bytes",
+      "value": 24420,
+      "contribution": 0.079554,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_port",
+      "value": 443,
+      "contribution": 0.074005,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 23094,
+      "contribution": 0.069166,
+      "effect": "supports"
+     },
+     {
+      "feature": "duration",
+      "value": 97.293995,
+      "contribution": 0.066811,
+      "effect": "supports"
+     },
+     {
+      "feature": "history",
+      "value": "ShAaDTdtTt",
+      "contribution": 0.058416,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_pkts",
+      "value": 140,
+      "contribution": 0.046881,
+      "effect": "supports"
+     }
+    ]
+   },
+   "result_sha256": "d831ce7c39ababefdd165ab1567ef764fabb1f40b45125d3a531cb31ee4dcac7",
+   "evidence_ids": [
+    "c3.E1"
+   ]
+  },
+  {
+   "call_id": "c4",
+   "investigation_id": "315604dd021f",
+   "tool": "retrieve_security_knowledge",
+   "args": {
+    "query": "ssl tcp port 443 conn_state S1 long duration session HTTP history ShAaDTdtTt benign",
+    "k": 3
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-17T20:09:06.310+00:00",
+   "ended_at": "2026-12-17T20:09:06.312+00:00",
+   "duration_s": 0.0023,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "query": "ssl tcp port 443 conn_state S1 long duration session HTTP history ShAaDTdtTt benign",
+    "retrieval": "TF-IDF (1-2 grams) cosine similarity over local passages",
+    "passages": [
+     {
+      "passage_id": "K11",
+      "score": 0.112451,
+      "source_title": "Zeek conn.log: connection state codes (part 1)",
+      "url": "https://docs.zeek.org/en/master/logs/conn.html",
+      "text": "Zeek conn_state values: S0 means a connection attempt was seen but no reply. S1 means the connection was established and not terminated. SF means normal establishment and termination. REJ means the attempt was rejected. S2 means established and the originator tried to close but no reply from the responder. S3 means established and the responder tried to close but no reply from the originator."
+     },
+     {
+      "passage_id": "K10",
+      "score": 0.100845,
+      "source_title": "Slowloris DDoS attack (Cloudflare Learning Center)",
+      "url": "https://www.cloudflare.com/learning/ddos/ddos-attack-tools/slowloris/",
+      "text": "Slowloris is a low-and-slow application-layer attack. It opens many HTTP connections and keeps each one alive by sending partial requests very slowly, so the server runs out of connection slots with little attacker bandwidth. Flows are long lasting and carry few bytes."
+     },
+     {
+      "passage_id": "K13",
+      "score": 0.099875,
+      "source_title": "Zeek conn.log: history field",
+      "url": "https://docs.zeek.org/en/master/logs/conn.html",
+      "text": "The Zeek history string records the packets observed in order: S is a SYN, H a SYN-ACK, A an ACK, D data, F a FIN and R a RST. Upper-case letters come from the originator and lower-case letters from the responder. A history such as S alone means only a SYN was seen, which is typical of scans and SYN floods."
+     }
+    ]
+   },
+   "result_sha256": "85da5ae13399ce3a8979e78ce4b2cfd27caec33da35cf9339e6e6087ee40f46d",
+   "evidence_ids": [
+    "c4.E1",
+    "c4.E2",
+    "c4.E3"
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "c1.E1",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "kind": "prediction",
+   "path": "",
+   "summary": "detector rf-e64e89e69b predicted benign (score 0.91, margin 0.85 over bruteforce, low_confidence=False)"
+  },
+  {
+   "evidence_id": "c2.E1",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "record",
+   "path": "/record_id",
+   "summary": "flow record row_id=241160 uid=CErqKzLQHmGE3N2Xd"
+  },
+  {
+   "evidence_id": "c2.E2",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "categorical_values",
+   "path": "/categorical_values",
+   "summary": "observed proto=tcp, service=ssl, conn_state=S1, history=ShAaDTdtTt"
+  },
+  {
+   "evidence_id": "c2.E3",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "benign_comparison",
+   "path": "/most_deviating_numeric_features",
+   "summary": "0 of 16 numeric features outside the benign p01-p99 range; most deviating: is_file_transfered (z=-0.9), is_GET_mthd (z=-0.9), src_port (z=0.7)"
+  },
+  {
+   "evidence_id": "c2.E4",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "source_context",
+   "path": "/context_same_src_ip",
+   "summary": "18674 pool flows from the same src_ip, 5057 distinct dst ports"
+  },
+  {
+   "evidence_id": "c3.E1",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "kind": "explanation",
+   "path": "",
+   "summary": "SHAP for class benign (score 0.91); top: dst_bytes (+0.120), src_bytes (+0.117), src_ip_bytes (+0.080)"
+  },
+  {
+   "evidence_id": "c4.E1",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/0",
+   "summary": "K11: Zeek conn.log: connection state codes (part 1)"
+  },
+  {
+   "evidence_id": "c4.E2",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/1",
+   "summary": "K10: Slowloris DDoS attack (Cloudflare Learning Center)"
+  },
+  {
+   "evidence_id": "c4.E3",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/2",
+   "summary": "K13: Zeek conn.log: history field"
+  }
+ ],
+ "result": {
+  "investigation_id": "315604dd021f",
+  "case_id": "standard-0",
+  "row_id": 241160,
+  "scenario": "standard",
+  "status": "completed",
+  "incomplete_reason": null,
+  "missing_required_tools": [],
+  "generated_by": "agent",
+  "assessment": {
+   "verdict": "benign",
+   "confidence": "high",
+   "summary": "Flow is a TCP/SSL session on dst_port 443 with conn_state S1 (established, not terminated) and history ShAaDTdtTt (full handshake plus bidirectional data, no RST/FIN). All 16 numeric features fall within the benign p01-p99 range, and the detector predicts benign with score 0.91 and margin 0.85 over bruteforce, low_confidence=False. SHAP top features (dst_bytes, src_bytes, dst_port 443, history) all support benign. Bytes/duration are moderate, inconsistent with Slowloris-style low-and-slow.",
+   "evidence": [
+    {
+     "evidence_id": "c1.E1",
+     "call_id": "c1",
+     "finding": "Detector rf-e64e89e69b predicted benign with score 0.91, margin 0.85 over runner-up bruteforce, low_confidence=False."
+    },
+    {
+     "evidence_id": "c2.E2",
+     "call_id": "c2",
+     "finding": "Observed proto=tcp, service=ssl, conn_state=S1, history=ShAaDTdtTt."
+    },
+    {
+     "evidence_id": "c2.E3",
+     "call_id": "c2",
+     "finding": "0 of 16 numeric features outside the benign p01-p99 range; largest |z| was 0.87 (is_file_transfered)."
+    },
+    {
+     "evidence_id": "c3.E1",
+     "call_id": "c3",
+     "finding": "SHAP for class benign: top positive contributors dst_bytes (+0.120), src_bytes (+0.117), src_ip_bytes (+0.080), dst_port (+0.074)."
+    },
+    {
+     "evidence_id": "c4.E1",
+     "call_id": "c4",
+     "finding": "Zeek docs: S1 means the connection was established and not terminated; S alone (no H/A/D) is typical of scans/SYN floods, which this flow is not."
+    }
+   ],
+   "conflicts": [],
+   "limitations": [
+    "Source-IP context shows 18674 pool flows with 5057 distinct dst ports, a pattern more typical of probing; however, that is aggregate context, not this specific flow's behaviour.",
+    "Detector was trained on a limited set of attack variants and may miss unseen attacks."
+   ],
+   "recommended_action": "No immediate action; close the alert as a false positive. Optionally monitor the source IP 172.31.0.134 for a sustained rise in distinct dst ports / REJ share, which would warrant a separate probe investigation."
+  },
+  "metrics": {
+   "llm_calls": 5,
+   "tool_calls": 4,
+   "tool_failures": 0,
+   "cache_hits": 0,
+   "invalid_actions": 0,
+   "final_rejections": 0,
+   "prompt_tokens": 11632,
+   "completion_tokens": 897,
+   "llm_seconds": 129.978,
+   "tool_seconds": 0.5629,
+   "wait_seconds": 119.307,
+   "wall_seconds": 130.546,
+   "total_tokens": 12529
+  }
+ }
+}

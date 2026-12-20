@@ -1,0 +1,680 @@
+{
+ "schema_version": "trace-v2",
+ "investigation_id": "bc98f2f8940e",
+ "started_at": "2026-12-20T18:38:18.668+00:00",
+ "finished_at": "2026-12-20T18:40:23.060+00:00",
+ "case": {
+  "case_id": "per_class-15",
+  "scenario": "per_class",
+  "row_id": 67131
+ },
+ "config": {
+  "budget": {
+   "max_tool_calls": 10,
+   "max_llm_calls": 14,
+   "max_total_tokens": 24000,
+   "max_seconds": 600.0,
+   "max_failures_per_tool": 2,
+   "max_invalid_actions": 3,
+   "max_final_rejections": 2,
+   "max_result_chars": 3500
+  },
+  "required_tools": [
+   "run_intrusion_detector",
+   "inspect_traffic",
+   "explain_prediction",
+   "retrieve_security_knowledge"
+  ],
+  "faults": {},
+  "backend": {
+   "backend": "openai_compatible",
+   "provider": "Groq",
+   "base_url": "https://api.groq.com/openai/v1",
+   "model": "qwen/qwen3.8-27b",
+   "temperature": 0.0,
+   "max_tokens": 1200,
+   "seed": 0,
+   "json_mode": false,
+   "min_interval_s": 0.0,
+   "max_retries": 5,
+   "extra_body": {
+    "reasoning_effort": "none"
+   },
+   "tpm_limit": 7000,
+   "rpm_limit": 9
+  },
+  "toolbox": {
+   "model_id": "rf-1c0c033097",
+   "classes": [
+    "benign",
+    "bruteforce",
+    "dos",
+    "probe"
+   ],
+   "n_features": 20,
+   "pool_size": 63065,
+   "thresholds": {
+    "low_conf": 0.6,
+    "low_margin": 0.2
+   }
+  },
+  "prompt_version": "v2",
+  "code_sha256": {
+   "agent_harness.py": "6de888e446578473",
+   "agent_tools.py": "217efa6c7bef0b42"
+  }
+ },
+ "system_prompt": "You are a network-security investigation agent supporting a 5G O-RAN security analyst.\nOBJECTIVE: An intrusion-detection alert was raised on one network flow. Decide whether the flow is benign or an intrusion and, if an intrusion, which attack family it belongs to (classes: benign|bruteforce|dos|probe). Justify the decision only with evidence returned by your tools.\n\nTOOLS (one call per turn):\n{\"name\": \"run_intrusion_detector\", \"description\": \"Run the trained intrusion detector (Random Forest on Zeek flow features) on one flow. Returns predicted class, per-class scores, margin to the runner-up class, a low_confidence flag and the model id.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"inspect_traffic\", \"description\": \"Retrieve the flow record and compute statistics: observed feature values vs the benign reference (training data) and aggregate stats of other pool flows from the same source IP.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"include_context\": {\"type\": \"boolean\", \"default\": true, \"description\": \"add same-source-IP aggregate statistics\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8, \"description\": \"number of most-deviating features to return\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"explain_prediction\", \"description\": \"Local SHAP explanation of the detector for one flow and one target class (default: its predicted class). Use target_class to explain a competing class.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"target_class\": {\"type\": \"string\", \"enum\": [\"benign\", \"bruteforce\", \"dos\", \"probe\"], \"description\": \"class to explain\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8}}, \"required\": [\"row_id\"]}\n{\"name\": \"retrieve_security_knowledge\", \"description\": \"Search the local collection of security guidance (MITRE ATT&CK, Zeek docs, Nmap docs, NIST, RFCs). Returns passages with passage_id, source title and URL. Use short keyword queries describing the observed behaviour.\", \"args\": {\"query\": {\"type\": \"string\", \"description\": \"keywords\"}, \"k\": {\"type\": \"integer\", \"default\": 3}}, \"required\": [\"query\"]}\n\nHOW TO WORK\n- You choose the tool order, the arguments and any follow-up calls, using what earlier results showed.\n- A standard investigation needs at least one successful call to every tool above; do not give a final answer before that.\n- Evidence can be incomplete or conflicting (for example low_confidence from the detector, or detector class not matching traffic statistics or security guidance). In that case make additional, purposeful calls (for example explain the runner-up class with target_class, or search guidance for the competing hypothesis). If the conflict remains unresolved, use verdict \"insufficient_evidence\" instead of guessing.\n- The detector was trained on a limited set of attack variants and can be wrong on unseen ones.\n- If a tool result has ok=false, read the error, fix the arguments and retry, or continue without that tool. Never invent tool results.\n- Limits: at most 10 tool calls and 14 turns.\n\nOUTPUT: reply with exactly ONE JSON object and nothing else.\nTool call: {\"thought\": \"<=40 words\", \"action\": \"tool\", \"tool\": \"<tool name>\", \"args\": {...}}\nFinal answer: {\"thought\": \"...\", \"action\": \"final\", \"assessment\": {\"verdict\": \"<benign|bruteforce|dos|probe|insufficient_evidence>\", \"confidence\": \"low|medium|high\", \"summary\": \"<=80 words\", \"evidence\": [{\"evidence_id\": \"c2.E3\", \"finding\": \"specific observation restated from that evidence item\"}], \"conflicts\": [\"...\"], \"limitations\": [\"...\"], \"recommended_action\": \"...\"}}\nEvery evidence item must cite an evidence_id that appears in the \"evidence\" list of a TOOL_RESULT you received, and its finding must restate values that are in that returned result. Do not cite anything you did not receive.",
+ "steps": [
+  {
+   "type": "llm",
+   "seconds": 1.135,
+   "prompt_tokens": 991,
+   "completion_tokens": 52,
+   "raw": "{\"thought\": \"Start by running the intrusion detector on the flagged flow to get the predicted class and confidence.\", \"action\": \"tool\", \"tool\": \"run_intrusion_detector\", \"args\": {\"row_id\": 67131}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_a1293f40b5",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 1.136
+  },
+  {
+   "type": "tool",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 67131
+   },
+   "seconds": 0.0825,
+   "evidence_ids": [
+    "c1.E1"
+   ],
+   "t": 1.219
+  },
+  {
+   "type": "llm",
+   "seconds": 0.421,
+   "prompt_tokens": 1313,
+   "completion_tokens": 70,
+   "raw": "{\"thought\": \"Detector is low confidence, bruteforce barely over benign. Inspect traffic features and same-source-IP context to resolve.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 67131, \"include_context\": true, \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_424cb89518",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 1.64
+  },
+  {
+   "type": "tool",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 67131,
+    "include_context": true,
+    "top_k": 8
+   },
+   "seconds": 0.007,
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ],
+   "t": 1.648
+  },
+  {
+   "type": "llm",
+   "seconds": 0.517,
+   "prompt_tokens": 2533,
+   "completion_tokens": 87,
+   "raw": "{\"thought\": \"Traffic looks like a normal short UDP DNS query (SF, Dd, port 53), all features within benign range. Explain the bruteforce prediction to see what drove it.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 67131, \"target_class\": \"bruteforce\", \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_a1293f40b5",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 2.165
+  },
+  {
+   "type": "tool",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 67131,
+    "target_class": "bruteforce",
+    "top_k": 8
+   },
+   "seconds": 0.4182,
+   "evidence_ids": [
+    "c3.E1"
+   ],
+   "t": 2.584
+  },
+  {
+   "type": "llm",
+   "seconds": 59.92,
+   "prompt_tokens": 3033,
+   "completion_tokens": 74,
+   "raw": "{\"thought\": \"SHAP shows weak, generic byte-count drivers, not a real bruteforce signature. Search guidance on DNS query flow characteristics to confirm benign.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"UDP DNS query short flow SF conn_state Dd benign\", \"k\": 3}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_424cb89518",
+    "http_retries": 0,
+    "wait_s": 59.236
+   },
+   "t": 62.504
+  },
+  {
+   "type": "tool",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "query": "UDP DNS query short flow SF conn_state Dd benign",
+    "k": 3
+   },
+   "seconds": 0.0022,
+   "evidence_ids": [
+    "c4.E1",
+    "c4.E2",
+    "c4.E3"
+   ],
+   "t": 62.507
+  },
+  {
+   "type": "llm",
+   "seconds": 61.883,
+   "prompt_tokens": 3702,
+   "completion_tokens": 528,
+   "raw": "{\"thought\": \"Guidance confirms SF=Dd is normal DNS query/response; dataset brute force is SSH/FTP not DNS. Evidence strongly supports benign. Conclude.\", \"action\": \"final\", \"assessment\": {\"verdict\": \"benign\", \"confidence\": \"medium\", \"summary\": \"The flow is a single short UDP DNS query (port 53, conn_state SF, history Dd, 1 src pkt / 1 dst pkt, ~2.3ms). All 16 numeric features fall within the benign p01-p99 range. The detector's bruteforce call is low-confidence (0.49 vs benign 0.45, margin 0.03) and driven by generic byte counts, not a real brute-force signature. Dataset brute force is SSH/FTP, not DNS.\", \"evidence\": [{\"evidence_id\": \"c1.E1\", \"finding\": \"Detector predicted bruteforce score 0.49, margin only 0.03 over benign (0.45), low_confidence=True.\"}, {\"evidence_id\": \"c2.E2\", \"finding\": \"Observed proto=udp, service=dns, conn_state=SF, history=Dd.\"}, {\"evidence_id\": \"c2.E3\", \"finding\": \"0 of 16 numeric features outside the benign p01-p99 range; largest deviation ip_proto z=1.3.\"}, {\"evidence_id\": \"c3.E1\", \"finding\": \"Top SHAP drivers for bruteforce are generic dst_bytes/conn_state/src_bytes, with dst_port=53 opposing the class.\"}, {\"evidence_id\": \"c4.E1\", \"finding\": \"Zeek: SF = normal establishment and termination; consistent with a normal DNS query/response.\"}, {\"evidence_id\": \"c4.E2\", \"finding\": \"Dataset brute force category is SSH/FTP, not DNS, so a DNS flow is not a typical brute-force signature.\"}], \"conflicts\": [\"Detector predicted bruteforce but traffic statistics and guidance indicate a normal DNS query; conflict resolved in favor of benign given low detector confidence.\"], \"limitations\": [\"Detector is low-confidence and trained on limited attack variants; same-source-IP context shows 3668 flows but is only a sample lower bound.\"], \"recommended_action\": \"No action required; treat as false positive. Optionally lower alert priority for single-packet UDP DNS SF flows and review detector threshold for low-margin predictions.\"}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_a1293f40b5",
+    "http_retries": 0,
+    "wait_s": 60.196
+   },
+   "t": 124.39
+  }
+ ],
+ "calls": [
+  {
+   "call_id": "c1",
+   "investigation_id": "bc98f2f8940e",
+   "tool": "run_intrusion_detector",
+   "args": {
+    "row_id": 67131
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:38:19.805+00:00",
+   "ended_at": "2026-12-20T18:38:19.887+00:00",
+   "duration_s": 0.0825,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 67131,
+    "model_id": "rf-1c0c033097",
+    "model": "RandomForestClassifier on Zeek flow features (no IPs/uid/timestamps)",
+    "predicted_class": "bruteforce",
+    "class_scores": {
+     "benign": 0.451535,
+     "bruteforce": 0.485492,
+     "dos": 0.019072,
+     "probe": 0.043901
+    },
+    "runner_up": "benign",
+    "margin": 0.033958,
+    "attack_score": 0.548465,
+    "low_confidence": true,
+    "thresholds": {
+     "min_top_score": 0.6,
+     "min_margin": 0.2
+    }
+   },
+   "result_sha256": "84bd1682a9e3016431e598df479239a9fbfb35ce7f7aeae0228b2a62ba5b7931",
+   "evidence_ids": [
+    "c1.E1"
+   ]
+  },
+  {
+   "call_id": "c2",
+   "investigation_id": "bc98f2f8940e",
+   "tool": "inspect_traffic",
+   "args": {
+    "row_id": 67131,
+    "include_context": true,
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:38:20.309+00:00",
+   "ended_at": "2026-12-20T18:38:20.316+00:00",
+   "duration_s": 0.007,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "record_id": {
+     "row_id": 67131,
+     "uid": "Colxcf361RWfY4pof8",
+     "src_ip": "172.18.139.27",
+     "dst_ip": "137.43.116.19"
+    },
+    "categorical_values": {
+     "proto": "udp",
+     "service": "dns",
+     "conn_state": "SF",
+     "history": "Dd"
+    },
+    "n_numeric_features_outside_benign_p01_p99": 0,
+    "n_numeric_features": 16,
+    "most_deviating_numeric_features": [
+     {
+      "feature": "ip_proto",
+      "value": 17.0,
+      "benign_median": 6.0,
+      "benign_p01": 6.0,
+      "benign_p99": 17.0,
+      "z_vs_benign": 1.320369,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "is_file_transfered",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.870106,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "is_GET_mthd",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.855753,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "http_trans_depth",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 175.0,
+      "z_vs_benign": -0.611285,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_port",
+      "value": 53.0,
+      "benign_median": 80.0,
+      "benign_p01": 53.0,
+      "benign_p99": 21114.0,
+      "z_vs_benign": -0.34075,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "duration",
+      "value": 0.002345,
+      "benign_median": 16.517246,
+      "benign_p01": 0.0,
+      "benign_p99": 513.86547,
+      "z_vs_benign": -0.263022,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_pkts",
+      "value": 1.0,
+      "benign_median": 24.0,
+      "benign_p01": 0.0,
+      "benign_p99": 163303.0,
+      "z_vs_benign": -0.204984,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 181.0,
+      "benign_median": 6456.0,
+      "benign_p01": 0.0,
+      "benign_p99": 239109139.0,
+      "z_vs_benign": -0.204982,
+      "outside_benign_p01_p99": false
+     }
+    ],
+    "context_same_src_ip": {
+     "scope": "flows in the evaluation pool (a sample) with the same src_ip; counts are lower bounds",
+     "n_flows": 3668,
+     "n_distinct_dst_ports": 19,
+     "n_distinct_dst_ips": 289,
+     "conn_state_share": {
+      "SF": 0.532,
+      "S1": 0.23,
+      "S0": 0.137
+     },
+     "service_share": {
+      "nan": 0.545,
+      "dns": 0.236,
+      "ssl": 0.175
+     },
+     "proto_share": {
+      "tcp": 0.607,
+      "udp": 0.387,
+      "icmp": 0.006
+     },
+     "median_duration": 4.1202,
+     "median_src_bytes": 42.0,
+     "median_dst_bytes": 32.0,
+     "median_src_pkts": 2.0,
+     "example_row_ids": [
+      1699,
+      237255,
+      219240,
+      216083,
+      14875
+     ]
+    }
+   },
+   "result_sha256": "2b184accb54f51e5f7fc68102a288aac60168d4885696a67f5e1c43b3d3266af",
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ]
+  },
+  {
+   "call_id": "c3",
+   "investigation_id": "bc98f2f8940e",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 67131,
+    "target_class": "bruteforce",
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:38:20.834+00:00",
+   "ended_at": "2026-12-20T18:38:21.252+00:00",
+   "duration_s": 0.4182,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 67131,
+    "target_class": "bruteforce",
+    "detector_predicted_class": "bruteforce",
+    "target_class_score": 0.485492,
+    "method": "SHAP TreeExplainer (contributions in class-probability units; base + sum = predicted prob.)",
+    "base_value": 0.249872,
+    "top_features": [
+     {
+      "feature": "dst_bytes",
+      "value": 153.0,
+      "contribution": 0.060043,
+      "effect": "supports"
+     },
+     {
+      "feature": "conn_state",
+      "value": "SF",
+      "contribution": 0.049971,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_bytes",
+      "value": 53.0,
+      "contribution": 0.034469,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_port",
+      "value": 53,
+      "contribution": -0.033602,
+      "effect": "opposes"
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 181,
+      "contribution": 0.028074,
+      "effect": "supports"
+     },
+     {
+      "feature": "http_trans_depth",
+      "value": 0,
+      "contribution": 0.020146,
+      "effect": "supports"
+     },
+     {
+      "feature": "history",
+      "value": "Dd",
+      "contribution": 0.019502,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_pkts",
+      "value": 1,
+      "contribution": 0.016706,
+      "effect": "supports"
+     }
+    ]
+   },
+   "result_sha256": "5fde6990c100d21838160924a45406d40eaee98b85ac066b90fa7881ba0ab299",
+   "evidence_ids": [
+    "c3.E1"
+   ]
+  },
+  {
+   "call_id": "c4",
+   "investigation_id": "bc98f2f8940e",
+   "tool": "retrieve_security_knowledge",
+   "args": {
+    "query": "UDP DNS query short flow SF conn_state Dd benign",
+    "k": 3
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T18:39:21.173+00:00",
+   "ended_at": "2026-12-20T18:39:21.175+00:00",
+   "duration_s": 0.0022,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "query": "UDP DNS query short flow SF conn_state Dd benign",
+    "retrieval": "TF-IDF (1-2 grams) cosine similarity over local passages",
+    "passages": [
+     {
+      "passage_id": "K11",
+      "score": 0.128243,
+      "source_title": "Zeek conn.log: connection state codes (part 1)",
+      "url": "https://docs.zeek.org/en/master/logs/conn.html",
+      "text": "Zeek conn_state values: S0 means a connection attempt was seen but no reply. S1 means the connection was established and not terminated. SF means normal establishment and termination. REJ means the attempt was rejected. S2 means established and the originator tried to close but no reply from the responder. S3 means established and the responder tried to close but no reply from the originator."
+     },
+     {
+      "passage_id": "K16",
+      "score": 0.104552,
+      "source_title": "NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)",
+      "url": "https://www.kaggle.com/datasets/netslabdemo/netslab-5g-oran-idd",
+      "text": "The dataset was collected on a 5G O-RAN testbed. Benign traffic includes video streaming, downloads, browsing and iPerf3 sessions. Attack categories are DoS, DDoS, probe (port scanning, OS fingerprinting), brute force (SSH, FTP) and web attacks. Flow-level features are extracted with Zeek from packet captures taken at the O-CU."
+     },
+     {
+      "passage_id": "K04",
+      "score": 0.099759,
+      "source_title": "Nmap Reference Guide: UDP Scan",
+      "url": "https://nmap.org/book/scan-methods-udp-scan.html",
+      "text": "A UDP scan sends UDP datagrams to target ports. A closed port normally answers with an ICMP port-unreachable message, while an open port usually stays silent, so scans produce many tiny one-way UDP flows with little or no response data. Because replies are often rate limited, UDP scans are slow and easy to confuse with other low-volume traffic."
+     }
+    ]
+   },
+   "result_sha256": "a2d7ca24827c69f7f7e569b9ca61a8559c0842c5951cd2661a62b73106095e91",
+   "evidence_ids": [
+    "c4.E1",
+    "c4.E2",
+    "c4.E3"
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "c1.E1",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "kind": "prediction",
+   "path": "",
+   "summary": "detector rf-1c0c033097 predicted bruteforce (score 0.49, margin 0.03 over benign, low_confidence=True)"
+  },
+  {
+   "evidence_id": "c2.E1",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "record",
+   "path": "/record_id",
+   "summary": "flow record row_id=67131 uid=Colxcf361RWfY4pof8"
+  },
+  {
+   "evidence_id": "c2.E2",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "categorical_values",
+   "path": "/categorical_values",
+   "summary": "observed proto=udp, service=dns, conn_state=SF, history=Dd"
+  },
+  {
+   "evidence_id": "c2.E3",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "benign_comparison",
+   "path": "",
+   "summary": "0 of 16 numeric features outside the benign p01-p99 range; most deviating: ip_proto (z=1.3), is_file_transfered (z=-0.9), is_GET_mthd (z=-0.9)"
+  },
+  {
+   "evidence_id": "c2.E4",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "source_context",
+   "path": "/context_same_src_ip",
+   "summary": "3668 pool flows from the same src_ip, 19 distinct dst ports"
+  },
+  {
+   "evidence_id": "c3.E1",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "kind": "explanation",
+   "path": "",
+   "summary": "SHAP for class bruteforce (score 0.49); top: dst_bytes (+0.060), conn_state (+0.050), src_bytes (+0.034)"
+  },
+  {
+   "evidence_id": "c4.E1",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/0",
+   "summary": "K11: Zeek conn.log: connection state codes (part 1)"
+  },
+  {
+   "evidence_id": "c4.E2",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/1",
+   "summary": "K16: NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)"
+  },
+  {
+   "evidence_id": "c4.E3",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/2",
+   "summary": "K04: Nmap Reference Guide: UDP Scan"
+  }
+ ],
+ "result": {
+  "investigation_id": "bc98f2f8940e",
+  "case_id": "per_class-15",
+  "row_id": 67131,
+  "scenario": "per_class",
+  "status": "completed",
+  "incomplete_reason": null,
+  "missing_required_tools": [],
+  "generated_by": "agent",
+  "assessment": {
+   "verdict": "benign",
+   "confidence": "medium",
+   "summary": "The flow is a single short UDP DNS query (port 53, conn_state SF, history Dd, 1 src pkt / 1 dst pkt, ~2.3ms). All 16 numeric features fall within the benign p01-p99 range. The detector's bruteforce call is low-confidence (0.49 vs benign 0.45, margin 0.03) and driven by generic byte counts, not a real brute-force signature. Dataset brute force is SSH/FTP, not DNS.",
+   "evidence": [
+    {
+     "evidence_id": "c1.E1",
+     "call_id": "c1",
+     "finding": "Detector predicted bruteforce score 0.49, margin only 0.03 over benign (0.45), low_confidence=True."
+    },
+    {
+     "evidence_id": "c2.E2",
+     "call_id": "c2",
+     "finding": "Observed proto=udp, service=dns, conn_state=SF, history=Dd."
+    },
+    {
+     "evidence_id": "c2.E3",
+     "call_id": "c2",
+     "finding": "0 of 16 numeric features outside the benign p01-p99 range; largest deviation ip_proto z=1.3."
+    },
+    {
+     "evidence_id": "c3.E1",
+     "call_id": "c3",
+     "finding": "Top SHAP drivers for bruteforce are generic dst_bytes/conn_state/src_bytes, with dst_port=53 opposing the class."
+    },
+    {
+     "evidence_id": "c4.E1",
+     "call_id": "c4",
+     "finding": "Zeek: SF = normal establishment and termination; consistent with a normal DNS query/response."
+    },
+    {
+     "evidence_id": "c4.E2",
+     "call_id": "c4",
+     "finding": "Dataset brute force category is SSH/FTP, not DNS, so a DNS flow is not a typical brute-force signature."
+    }
+   ],
+   "conflicts": [
+    "Detector predicted bruteforce but traffic statistics and guidance indicate a normal DNS query; conflict resolved in favor of benign given low detector confidence."
+   ],
+   "limitations": [
+    "Detector is low-confidence and trained on limited attack variants; same-source-IP context shows 3668 flows but is only a sample lower bound."
+   ],
+   "recommended_action": "No action required; treat as false positive. Optionally lower alert priority for single-packet UDP DNS SF flows and review detector threshold for low-margin predictions."
+  },
+  "metrics": {
+   "llm_calls": 5,
+   "tool_calls": 4,
+   "tool_failures": 0,
+   "cache_hits": 0,
+   "invalid_actions": 0,
+   "final_rejections": 0,
+   "prompt_tokens": 11572,
+   "completion_tokens": 811,
+   "llm_seconds": 123.877,
+   "tool_seconds": 0.5099,
+   "wait_seconds": 119.432,
+   "wall_seconds": 124.391,
+   "total_tokens": 12383
+  }
+ }
+}

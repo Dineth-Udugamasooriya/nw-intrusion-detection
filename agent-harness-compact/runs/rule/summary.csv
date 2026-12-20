@@ -1,0 +1,11 @@
+case,status,reason,verdict,truth(eval only),correct,tool_calls,failures,llm_calls,tokens,sec,wait_sec,valid
+standard-0,completed,,benign,benign,True,4,0,5,9445,3.86,0.0,True
+standard-1,completed,,bruteforce,bruteforce,True,4,0,5,9550,0.102,0.0,True
+standard-2,completed,,dos,dos,True,4,0,5,9441,0.092,0.0,True
+conflict-0,completed,,insufficient_evidence,probe,,6,0,7,16052,0.219,0.0,True
+conflict-1,completed,,bruteforce,benign,False,4,0,5,9558,0.097,0.0,True
+conflict-2,completed,,insufficient_evidence,bruteforce,,6,0,7,15893,0.173,0.0,True
+tool_failure_transient-0,completed,,benign,benign,True,5,1,6,11650,0.152,0.0,True
+tool_failure_permanent-0,incomplete,required_tool_unavailable:explain_prediction,benign,benign,True,5,2,6,11131,0.023,0.0,True
+invalid_input-0,incomplete,"required_tool_unavailable:run_intrusion_detector,inspect_traffic,explain_prediction",insufficient_evidence,,,7,6,8,11351,0.001,0.0,True
+budget-0,incomplete,tool_call_budget_exhausted,insufficient_evidence,benign,,2,0,4,6246,0.023,0.0,True

@@ -1,0 +1,110 @@
+{
+ "investigation_id": "e600aecd1bf4",
+ "case_id": "per_class-11",
+ "row_id": 156290,
+ "scenario": "per_class",
+ "status": "incomplete",
+ "incomplete_reason": "llm_backend_error",
+ "missing_required_tools": [
+  "run_intrusion_detector",
+  "inspect_traffic",
+  "explain_prediction",
+  "retrieve_security_knowledge"
+ ],
+ "generated_by": "harness_fallback",
+ "assessment": {
+  "verdict": "insufficient_evidence",
+  "confidence": "low",
+  "summary": "Investigation incomplete (llm_backend_error). Missing successful calls: ['run_intrusion_detector', 'inspect_traffic', 'explain_prediction', 'retrieve_security_knowledge']. No reliable verdict.",
+  "evidence": [],
+  "conflicts": [],
+  "limitations": [
+   "harness fallback: llm_backend_error"
+  ],
+  "recommended_action": "Escalate to a human analyst."
+ },
+ "metrics": {
+  "llm_calls": 0,
+  "tool_calls": 0,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 0,
+  "completion_tokens": 0,
+  "llm_seconds": 0.0,
+  "tool_seconds": 0.0,
+  "wait_seconds": 0.0,
+  "wall_seconds": 67.639,
+  "total_tokens": 0
+ },
+ "trace_path": "../agent-harness/exp/compact/r1/per_class-11/traces/per_class-11.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "dos",
+ "correct": null,
+ "energy": {
+  "setup": {
+   "duration_s": 0.38,
+   "energy_j": 5.1685,
+   "cpu_energy_j": 1.4865,
+   "ram_energy_j": 3.6819,
+   "mean_cpu_power_w": 3.9111,
+   "mean_ram_power_w": 9.687,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 67.648,
+   "energy_j": 678.4656,
+   "cpu_energy_j": 1.9924,
+   "ram_energy_j": 676.4732,
+   "mean_cpu_power_w": 0.0295,
+   "mean_ram_power_w": 10.0,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.364,
+   "peak_rss_mb": 703.7,
+   "rss_start_mb": 257.4,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 0.495,
+   "peak_rss_mb": 694.4,
+   "rss_start_mb": 693.1,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

@@ -1,0 +1,138 @@
+{
+ "investigation_id": "592a3e7bc866",
+ "case_id": "per_class-6",
+ "row_id": 28123,
+ "scenario": "per_class",
+ "status": "completed",
+ "incomplete_reason": null,
+ "missing_required_tools": [],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "benign",
+  "confidence": "high",
+  "summary": "Flow 28123 is a single UDP DNS query (proto=udp, service=dns, conn_state=SF, history=Dd) from 127.0.0.1 to 127.0.0.53. All 16 numeric features fall within the benign p01-p99 range. The source IP has 2623 similar DNS flows, consistent with normal resolver traffic. The detector's low-confidence benign call is explained by a weak, single opposing SHAP feature for the runner-up bruteforce class, which per guidance is SSH/FTP-based and does not match this DNS flow.",
+  "evidence": [
+   {
+    "evidence_id": "c1.E1",
+    "call_id": "c1",
+    "finding": "Detector rf-1c0c033097 predicted benign (score 0.49, margin 0.04 over bruteforce, low_confidence=True)."
+   },
+   {
+    "evidence_id": "c3.E2",
+    "call_id": "c3",
+    "finding": "Observed proto=udp, service=dns, conn_state=SF, history=Dd."
+   },
+   {
+    "evidence_id": "c3.E3",
+    "call_id": "c3",
+    "finding": "0 of 16 numeric features outside the benign p01-p99 range; most deviating ip_proto z=1.3."
+   },
+   {
+    "evidence_id": "c3.E4",
+    "call_id": "c3",
+    "finding": "2623 pool flows from the same src_ip, 10 distinct dst ports, 99.2% DNS/UDP/SF."
+   },
+   {
+    "evidence_id": "c4.E1",
+    "call_id": "c4",
+    "finding": "SHAP for bruteforce (score 0.45) top feature src_port contribution -0.074 (opposes)."
+   },
+   {
+    "evidence_id": "c5.E1",
+    "call_id": "c5",
+    "finding": "Dataset attack categories: brute force (SSH, FTP), probe (port scanning, OS fingerprinting), DoS/DDoS; benign includes browsing/downloads."
+   }
+  ],
+  "conflicts": [
+   "Detector low_confidence=True with small margin (0.04) between benign and bruteforce, but traffic statistics and guidance do not support bruteforce (SSH/FTP)."
+  ],
+  "limitations": [
+   "Detector trained on limited attack variants; low confidence means the model is uncertain. Same-source-IP context is a sample (lower bound)."
+  ],
+  "recommended_action": "No action required; treat as benign DNS resolver traffic. Optionally monitor the source IP for any shift toward SSH/FTP or scanning patterns."
+ },
+ "metrics": {
+  "llm_calls": 6,
+  "tool_calls": 4,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 1,
+  "final_rejections": 0,
+  "prompt_tokens": 10981,
+  "completion_tokens": 940,
+  "llm_seconds": 63.81,
+  "tool_seconds": 0.5594,
+  "wait_seconds": 59.013,
+  "wall_seconds": 64.374,
+  "total_tokens": 11921
+ },
+ "trace_path": "../agent-harness/exp/compact/r1/per_class-6/traces/per_class-6.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "bruteforce",
+ "correct": false,
+ "energy": {
+  "setup": {
+   "duration_s": 0.373,
+   "energy_j": 5.153,
+   "cpu_energy_j": 1.4477,
+   "ram_energy_j": 3.7053,
+   "mean_cpu_power_w": 3.8772,
+   "mean_ram_power_w": 9.924,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 64.387,
+   "energy_j": 650.4043,
+   "cpu_energy_j": 6.5969,
+   "ram_energy_j": 643.8075,
+   "mean_cpu_power_w": 0.1025,
+   "mean_ram_power_w": 9.999,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.365,
+   "peak_rss_mb": 704.0,
+   "rss_start_mb": 257.1,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 1.677,
+   "peak_rss_mb": 860.7,
+   "rss_start_mb": 693.3,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

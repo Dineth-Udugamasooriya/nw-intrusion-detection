@@ -1,0 +1,684 @@
+{
+ "schema_version": "trace-v2",
+ "investigation_id": "1974dd03719a",
+ "started_at": "2026-12-20T19:19:34.726+00:00",
+ "finished_at": "2026-12-20T19:21:39.380+00:00",
+ "case": {
+  "case_id": "per_class-12",
+  "scenario": "per_class",
+  "row_id": 33820
+ },
+ "config": {
+  "budget": {
+   "max_tool_calls": 10,
+   "max_llm_calls": 14,
+   "max_total_tokens": 24000,
+   "max_seconds": 600.0,
+   "max_failures_per_tool": 2,
+   "max_invalid_actions": 3,
+   "max_final_rejections": 2,
+   "max_result_chars": 3500
+  },
+  "required_tools": [
+   "run_intrusion_detector",
+   "inspect_traffic",
+   "explain_prediction",
+   "retrieve_security_knowledge"
+  ],
+  "faults": {},
+  "backend": {
+   "backend": "openai_compatible",
+   "provider": "Groq",
+   "base_url": "https://api.groq.com/openai/v1",
+   "model": "qwen/qwen3.8-27b",
+   "temperature": 0.0,
+   "max_tokens": 1200,
+   "seed": 0,
+   "json_mode": false,
+   "min_interval_s": 0.0,
+   "max_retries": 5,
+   "extra_body": {
+    "reasoning_effort": "none"
+   },
+   "tpm_limit": 7000,
+   "rpm_limit": 9
+  },
+  "toolbox": {
+   "model_id": "rf-1c0c033097",
+   "classes": [
+    "benign",
+    "bruteforce",
+    "dos",
+    "probe"
+   ],
+   "n_features": 20,
+   "pool_size": 63065,
+   "thresholds": {
+    "low_conf": 0.6,
+    "low_margin": 0.2
+   }
+  },
+  "prompt_version": "v2",
+  "code_sha256": {
+   "agent_harness.py": "6de888e446578473",
+   "agent_tools.py": "217efa6c7bef0b42"
+  }
+ },
+ "system_prompt": "You are a network-security investigation agent supporting a 5G O-RAN security analyst.\nOBJECTIVE: An intrusion-detection alert was raised on one network flow. Decide whether the flow is benign or an intrusion and, if an intrusion, which attack family it belongs to (classes: benign|bruteforce|dos|probe). Justify the decision only with evidence returned by your tools.\n\nTOOLS (one call per turn):\n{\"name\": \"run_intrusion_detector\", \"description\": \"Run the trained intrusion detector (Random Forest on Zeek flow features) on one flow. Returns predicted class, per-class scores, margin to the runner-up class, a low_confidence flag and the model id.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"inspect_traffic\", \"description\": \"Retrieve the flow record and compute statistics: observed feature values vs the benign reference (training data) and aggregate stats of other pool flows from the same source IP.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"include_context\": {\"type\": \"boolean\", \"default\": true, \"description\": \"add same-source-IP aggregate statistics\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8, \"description\": \"number of most-deviating features to return\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"explain_prediction\", \"description\": \"Local SHAP explanation of the detector for one flow and one target class (default: its predicted class). Use target_class to explain a competing class.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"target_class\": {\"type\": \"string\", \"enum\": [\"benign\", \"bruteforce\", \"dos\", \"probe\"], \"description\": \"class to explain\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8}}, \"required\": [\"row_id\"]}\n{\"name\": \"retrieve_security_knowledge\", \"description\": \"Search the local collection of security guidance (MITRE ATT&CK, Zeek docs, Nmap docs, NIST, RFCs). Returns passages with passage_id, source title and URL. Use short keyword queries describing the observed behaviour.\", \"args\": {\"query\": {\"type\": \"string\", \"description\": \"keywords\"}, \"k\": {\"type\": \"integer\", \"default\": 3}}, \"required\": [\"query\"]}\n\nHOW TO WORK\n- You choose the tool order, the arguments and any follow-up calls, using what earlier results showed.\n- A standard investigation needs at least one successful call to every tool above; do not give a final answer before that.\n- Evidence can be incomplete or conflicting (for example low_confidence from the detector, or detector class not matching traffic statistics or security guidance). In that case make additional, purposeful calls (for example explain the runner-up class with target_class, or search guidance for the competing hypothesis). If the conflict remains unresolved, use verdict \"insufficient_evidence\" instead of guessing.\n- The detector was trained on a limited set of attack variants and can be wrong on unseen ones.\n- If a tool result has ok=false, read the error, fix the arguments and retry, or continue without that tool. Never invent tool results.\n- Limits: at most 10 tool calls and 14 turns.\n\nOUTPUT: reply with exactly ONE JSON object and nothing else.\nTool call: {\"thought\": \"<=40 words\", \"action\": \"tool\", \"tool\": \"<tool name>\", \"args\": {...}}\nFinal answer: {\"thought\": \"...\", \"action\": \"final\", \"assessment\": {\"verdict\": \"<benign|bruteforce|dos|probe|insufficient_evidence>\", \"confidence\": \"low|medium|high\", \"summary\": \"<=80 words\", \"evidence\": [{\"evidence_id\": \"c2.E3\", \"finding\": \"specific observation restated from that evidence item\"}], \"conflicts\": [\"...\"], \"limitations\": [\"...\"], \"recommended_action\": \"...\"}}\nEvery evidence item must cite an evidence_id that appears in the \"evidence\" list of a TOOL_RESULT you received, and its finding must restate values that are in that returned result. Do not cite anything you did not receive.",
+ "steps": [
+  {
+   "type": "llm",
+   "seconds": 0.309,
+   "prompt_tokens": 991,
+   "completion_tokens": 52,
+   "raw": "{\"thought\": \"Start by running the intrusion detector on the flagged flow to get the predicted class and confidence.\", \"action\": \"tool\", \"tool\": \"run_intrusion_detector\", \"args\": {\"row_id\": 33820}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_a1293f40b5",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 0.309
+  },
+  {
+   "type": "tool",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 33820
+   },
+   "seconds": 0.0738,
+   "evidence_ids": [
+    "c1.E1"
+   ],
+   "t": 0.384
+  },
+  {
+   "type": "llm",
+   "seconds": 0.394,
+   "prompt_tokens": 1306,
+   "completion_tokens": 61,
+   "raw": "{\"thought\": \"Detector strongly predicts probe. Now inspect the traffic record and feature deviations to verify.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 33820, \"include_context\": true, \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_a1293f40b5",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 0.778
+  },
+  {
+   "type": "tool",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 33820,
+    "include_context": true,
+    "top_k": 8
+   },
+   "seconds": 0.0103,
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ],
+   "t": 0.789
+  },
+  {
+   "type": "llm",
+   "seconds": 0.625,
+   "prompt_tokens": 2527,
+   "completion_tokens": 96,
+   "raw": "{\"thought\": \"Traffic shows TCP REJ with history Sr (SYN sent, RST received), short duration, tiny bytes \u2014 classic port-scan signature. Source IP has 5131 distinct dst ports. Let me get SHAP explanation for probe.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 33820, \"target_class\": \"probe\", \"top_k\": 8}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_393c8d7a03",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 1.415
+  },
+  {
+   "type": "tool",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "row_id": 33820,
+    "target_class": "probe",
+    "top_k": 8
+   },
+   "seconds": 0.4052,
+   "evidence_ids": [
+    "c3.E1"
+   ],
+   "t": 1.821
+  },
+  {
+   "type": "llm",
+   "seconds": 60.679,
+   "prompt_tokens": 3028,
+   "completion_tokens": 78,
+   "raw": "{\"thought\": \"SHAP confirms probe driven by REJ state, Sr history, tiny bytes, high dst_port. Now retrieve security knowledge to corroborate the port-scan signature.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"port scan SYN rejected RST short duration many destination ports\", \"k\": 3}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_21e59ac2de",
+    "http_retries": 0,
+    "wait_s": 59.098
+   },
+   "t": 62.5
+  },
+  {
+   "type": "tool",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "query": "port scan SYN rejected RST short duration many destination ports",
+    "k": 3
+   },
+   "seconds": 0.0021,
+   "evidence_ids": [
+    "c4.E1",
+    "c4.E2",
+    "c4.E3"
+   ],
+   "t": 62.503
+  },
+  {
+   "type": "llm",
+   "seconds": 62.15,
+   "prompt_tokens": 3637,
+   "completion_tokens": 740,
+   "raw": "{\"thought\": \"All evidence aligns: detector probe (high confidence), traffic shows TCP REJ/Sr with tiny bytes, source IP hits 5131 distinct dst ports, and guidance (Nmap SYN scan, MITRE T1046) matches. Verdict: probe.\", \"action\": \"final\", \"assessment\": {\"verdict\": \"probe\", \"confidence\": \"high\", \"summary\": \"Flow 33820 is a network service discovery / port-scan probe. Detector predicts probe with score 0.998 (margin 0.997, not low-confidence). Traffic is a TCP SYN that was rejected (conn_state=REJ, history=Sr) with near-zero payload (src_bytes=0, dst_bytes=0, duration 0.000127s). The same source IP (172.16.0.2) opened 11624 flows to 5131 distinct destination ports, matching the scan signature.\", \"evidence\": [{\"evidence_id\": \"c1.E1\", \"finding\": \"Detector rf-1c0c033097 predicted probe with score 0.998469, margin 0.997233 over runner-up dos, low_confidence=False.\"}, {\"evidence_id\": \"c2.E2\", \"finding\": \"Observed proto=tcp, conn_state=REJ, history=Sr (SYN sent, RST received, handshake not completed).\"}, {\"evidence_id\": \"c2.E3\", \"finding\": \"0 of 16 numeric features outside benign p01-p99; most deviating src_port z=1.1, is_file_transfered z=-0.9, is_GET_mthd z=-0.9.\"}, {\"evidence_id\": \"c2.E4\", \"finding\": \"11624 pool flows from same src_ip 172.16.0.2 across 5131 distinct dst ports; REJ share 0.463, median duration 0.000617s, median src/dst bytes 0.\"}, {\"evidence_id\": \"c3.E1\", \"finding\": \"SHAP for probe: top supporting features dst_port (+0.090), conn_state REJ (+0.085), src_ip_bytes (+0.078), history Sr (+0.071), src_bytes/dst_bytes 0 (+0.066/+0.065).\"}, {\"evidence_id\": \"c4.E1\", \"finding\": \"Nmap SYN Scan: a RST reply marks a port closed; scan traffic is dominated by rejected or never-completed connections.\"}, {\"evidence_id\": \"c4.E2\", \"finding\": \"MITRE T1046: scanning shows as one source opening many short connections to many destination ports, most carrying almost no payload.\"}], \"conflicts\": [], \"limitations\": [\"Detector trained on a limited set of attack variants; same-source-IP pool stats are lower bounds from a sample.\", \"No payload/protocol-level inspection beyond Zeek flow features.\"], \"recommended_action\": \"Treat 172.16.0.2 as a scanning host: rate-limit or block its outbound connections, alert on the 5131-port sweep, and correlate with other hosts to confirm scope of the discovery activity.\"}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_393c8d7a03",
+    "http_retries": 0,
+    "wait_s": 60.196
+   },
+   "t": 124.653
+  }
+ ],
+ "calls": [
+  {
+   "call_id": "c1",
+   "investigation_id": "1974dd03719a",
+   "tool": "run_intrusion_detector",
+   "args": {
+    "row_id": 33820
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T19:19:35.036+00:00",
+   "ended_at": "2026-12-20T19:19:35.109+00:00",
+   "duration_s": 0.0738,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 33820,
+    "model_id": "rf-1c0c033097",
+    "model": "RandomForestClassifier on Zeek flow features (no IPs/uid/timestamps)",
+    "predicted_class": "probe",
+    "class_scores": {
+     "benign": 2.8e-05,
+     "bruteforce": 0.000267,
+     "dos": 0.001236,
+     "probe": 0.998469
+    },
+    "runner_up": "dos",
+    "margin": 0.997233,
+    "attack_score": 0.999972,
+    "low_confidence": false,
+    "thresholds": {
+     "min_top_score": 0.6,
+     "min_margin": 0.2
+    }
+   },
+   "result_sha256": "d590001cd78fab2b398dc88e481a3f3f1caf389f7034b78ab71f07cae650b453",
+   "evidence_ids": [
+    "c1.E1"
+   ]
+  },
+  {
+   "call_id": "c2",
+   "investigation_id": "1974dd03719a",
+   "tool": "inspect_traffic",
+   "args": {
+    "row_id": 33820,
+    "include_context": true,
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T19:19:35.505+00:00",
+   "ended_at": "2026-12-20T19:19:35.515+00:00",
+   "duration_s": 0.0103,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "record_id": {
+     "row_id": 33820,
+     "uid": "Ctn60t2GnOoVBIOAic",
+     "src_ip": "172.16.0.2",
+     "dst_ip": "192.168.0.10"
+    },
+    "categorical_values": {
+     "proto": "tcp",
+     "service": null,
+     "conn_state": "REJ",
+     "history": "Sr"
+    },
+    "n_numeric_features_outside_benign_p01_p99": 0,
+    "n_numeric_features": 16,
+    "most_deviating_numeric_features": [
+     {
+      "feature": "src_port",
+      "value": 57865.0,
+      "benign_median": 41641.0,
+      "benign_p01": 5353.0,
+      "benign_p99": 62888.4,
+      "z_vs_benign": 1.115126,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "is_file_transfered",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.870106,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "is_GET_mthd",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 1.0,
+      "z_vs_benign": -0.855753,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "http_trans_depth",
+      "value": 0.0,
+      "benign_median": 0.0,
+      "benign_p01": 0.0,
+      "benign_p99": 175.0,
+      "z_vs_benign": -0.611285,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "ip_proto",
+      "value": 6.0,
+      "benign_median": 6.0,
+      "benign_p01": 6.0,
+      "benign_p99": 17.0,
+      "z_vs_benign": -0.513044,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "duration",
+      "value": 0.000127,
+      "benign_median": 16.517246,
+      "benign_p01": 0.0,
+      "benign_p99": 513.86547,
+      "z_vs_benign": -0.263039,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 80.0,
+      "benign_median": 6456.0,
+      "benign_p01": 0.0,
+      "benign_p99": 239109139.0,
+      "z_vs_benign": -0.204985,
+      "outside_benign_p01_p99": false
+     },
+     {
+      "feature": "dst_pkts",
+      "value": 2.0,
+      "benign_median": 24.0,
+      "benign_p01": 0.0,
+      "benign_p99": 163303.0,
+      "z_vs_benign": -0.204949,
+      "outside_benign_p01_p99": false
+     }
+    ],
+    "context_same_src_ip": {
+     "scope": "flows in the evaluation pool (a sample) with the same src_ip; counts are lower bounds",
+     "n_flows": 11624,
+     "n_distinct_dst_ports": 5131,
+     "n_distinct_dst_ips": 495,
+     "conn_state_share": {
+      "REJ": 0.463,
+      "S0": 0.241,
+      "SF": 0.157
+     },
+     "service_share": {
+      "nan": 0.781,
+      "http": 0.081,
+      "ssl": 0.056
+     },
+     "proto_share": {
+      "tcp": 0.79,
+      "udp": 0.209,
+      "icmp": 0.002
+     },
+     "median_duration": 0.000617,
+     "median_src_bytes": 0.0,
+     "median_dst_bytes": 0.0,
+     "median_src_pkts": 2.0,
+     "example_row_ids": [
+      21335,
+      67796,
+      88166,
+      26959,
+      26584
+     ]
+    }
+   },
+   "result_sha256": "c359cfe112975e9bf51bea946adec97dd97ef4b51bd5c300ea6fa8d134047e17",
+   "evidence_ids": [
+    "c2.E1",
+    "c2.E2",
+    "c2.E3",
+    "c2.E4"
+   ]
+  },
+  {
+   "call_id": "c3",
+   "investigation_id": "1974dd03719a",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 33820,
+    "target_class": "probe",
+    "top_k": 8
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T19:19:36.141+00:00",
+   "ended_at": "2026-12-20T19:19:36.546+00:00",
+   "duration_s": 0.4052,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "row_id": 33820,
+    "target_class": "probe",
+    "detector_predicted_class": "probe",
+    "target_class_score": 0.998469,
+    "method": "SHAP TreeExplainer (contributions in class-probability units; base + sum = predicted prob.)",
+    "base_value": 0.250214,
+    "top_features": [
+     {
+      "feature": "dst_port",
+      "value": 1137,
+      "contribution": 0.089801,
+      "effect": "supports"
+     },
+     {
+      "feature": "conn_state",
+      "value": "REJ",
+      "contribution": 0.085066,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_ip_bytes",
+      "value": 88,
+      "contribution": 0.07848,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_port",
+      "value": 57865,
+      "contribution": 0.07584,
+      "effect": "supports"
+     },
+     {
+      "feature": "history",
+      "value": "Sr",
+      "contribution": 0.071351,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_ip_bytes",
+      "value": 80,
+      "contribution": 0.068511,
+      "effect": "supports"
+     },
+     {
+      "feature": "src_bytes",
+      "value": 0.0,
+      "contribution": 0.066467,
+      "effect": "supports"
+     },
+     {
+      "feature": "dst_bytes",
+      "value": 0.0,
+      "contribution": 0.065497,
+      "effect": "supports"
+     }
+    ]
+   },
+   "result_sha256": "d1a3a1c49c3a7a480ad7b7ce6c6397cb8e31c0144ce2850b2fdb32d70342706c",
+   "evidence_ids": [
+    "c3.E1"
+   ]
+  },
+  {
+   "call_id": "c4",
+   "investigation_id": "1974dd03719a",
+   "tool": "retrieve_security_knowledge",
+   "args": {
+    "query": "port scan SYN rejected RST short duration many destination ports",
+    "k": 3
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-20T19:20:37.226+00:00",
+   "ended_at": "2026-12-20T19:20:37.229+00:00",
+   "duration_s": 0.0021,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "query": "port scan SYN rejected RST short duration many destination ports",
+    "retrieval": "TF-IDF (1-2 grams) cosine similarity over local passages",
+    "passages": [
+     {
+      "passage_id": "K03",
+      "score": 0.252978,
+      "source_title": "Nmap Reference Guide: SYN Scan",
+      "url": "https://nmap.org/book/synscan.html",
+      "text": "A TCP SYN scan sends a SYN to each target port without finishing the handshake. A SYN/ACK reply marks the port open, a RST reply marks it closed, and no reply (or an ICMP unreachable) marks it filtered. Because most probed ports are closed or filtered, scan traffic is dominated by connections that are rejected or never completed."
+     },
+     {
+      "passage_id": "K01",
+      "score": 0.251795,
+      "source_title": "MITRE ATT&CK T1046: Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/",
+      "text": "Adversaries may scan remote hosts to learn which network services are listening, so they can pick targets for later steps. In flow data this usually shows up as one source opening many short connections to many different destination ports or hosts, most of them carrying almost no payload."
+     },
+     {
+      "passage_id": "K04",
+      "score": 0.136247,
+      "source_title": "Nmap Reference Guide: UDP Scan",
+      "url": "https://nmap.org/book/scan-methods-udp-scan.html",
+      "text": "A UDP scan sends UDP datagrams to target ports. A closed port normally answers with an ICMP port-unreachable message, while an open port usually stays silent, so scans produce many tiny one-way UDP flows with little or no response data. Because replies are often rate limited, UDP scans are slow and easy to confuse with other low-volume traffic."
+     }
+    ]
+   },
+   "result_sha256": "3e72ac43428bca4fc5e9779c734343ea8d272cc1b4d706ac4d84c4970c4ada2c",
+   "evidence_ids": [
+    "c4.E1",
+    "c4.E2",
+    "c4.E3"
+   ]
+  }
+ ],
+ "evidence": [
+  {
+   "evidence_id": "c1.E1",
+   "call_id": "c1",
+   "tool": "run_intrusion_detector",
+   "kind": "prediction",
+   "path": "",
+   "summary": "detector rf-1c0c033097 predicted probe (score 1.00, margin 1.00 over dos, low_confidence=False)"
+  },
+  {
+   "evidence_id": "c2.E1",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "record",
+   "path": "/record_id",
+   "summary": "flow record row_id=33820 uid=Ctn60t2GnOoVBIOAic"
+  },
+  {
+   "evidence_id": "c2.E2",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "categorical_values",
+   "path": "/categorical_values",
+   "summary": "observed proto=tcp, service=None, conn_state=REJ, history=Sr"
+  },
+  {
+   "evidence_id": "c2.E3",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "benign_comparison",
+   "path": "",
+   "summary": "0 of 16 numeric features outside the benign p01-p99 range; most deviating: src_port (z=1.1), is_file_transfered (z=-0.9), is_GET_mthd (z=-0.9)"
+  },
+  {
+   "evidence_id": "c2.E4",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "kind": "source_context",
+   "path": "/context_same_src_ip",
+   "summary": "11624 pool flows from the same src_ip, 5131 distinct dst ports"
+  },
+  {
+   "evidence_id": "c3.E1",
+   "call_id": "c3",
+   "tool": "explain_prediction",
+   "kind": "explanation",
+   "path": "",
+   "summary": "SHAP for class probe (score 1.00); top: dst_port (+0.090), conn_state (+0.085), src_ip_bytes (+0.078)"
+  },
+  {
+   "evidence_id": "c4.E1",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/0",
+   "summary": "K03: Nmap Reference Guide: SYN Scan"
+  },
+  {
+   "evidence_id": "c4.E2",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/1",
+   "summary": "K01: MITRE ATT&CK T1046: Network Service Discovery"
+  },
+  {
+   "evidence_id": "c4.E3",
+   "call_id": "c4",
+   "tool": "retrieve_security_knowledge",
+   "kind": "passage",
+   "path": "/passages/2",
+   "summary": "K04: Nmap Reference Guide: UDP Scan"
+  }
+ ],
+ "result": {
+  "investigation_id": "1974dd03719a",
+  "case_id": "per_class-12",
+  "row_id": 33820,
+  "scenario": "per_class",
+  "status": "completed",
+  "incomplete_reason": null,
+  "missing_required_tools": [],
+  "generated_by": "agent",
+  "assessment": {
+   "verdict": "probe",
+   "confidence": "high",
+   "summary": "Flow 33820 is a network service discovery / port-scan probe. Detector predicts probe with score 0.998 (margin 0.997, not low-confidence). Traffic is a TCP SYN that was rejected (conn_state=REJ, history=Sr) with near-zero payload (src_bytes=0, dst_bytes=0, duration 0.000127s). The same source IP (172.16.0.2) opened 11624 flows to 5131 distinct destination ports, matching the scan signature.",
+   "evidence": [
+    {
+     "evidence_id": "c1.E1",
+     "call_id": "c1",
+     "finding": "Detector rf-1c0c033097 predicted probe with score 0.998469, margin 0.997233 over runner-up dos, low_confidence=False."
+    },
+    {
+     "evidence_id": "c2.E2",
+     "call_id": "c2",
+     "finding": "Observed proto=tcp, conn_state=REJ, history=Sr (SYN sent, RST received, handshake not completed)."
+    },
+    {
+     "evidence_id": "c2.E3",
+     "call_id": "c2",
+     "finding": "0 of 16 numeric features outside benign p01-p99; most deviating src_port z=1.1, is_file_transfered z=-0.9, is_GET_mthd z=-0.9."
+    },
+    {
+     "evidence_id": "c2.E4",
+     "call_id": "c2",
+     "finding": "11624 pool flows from same src_ip 172.16.0.2 across 5131 distinct dst ports; REJ share 0.463, median duration 0.000617s, median src/dst bytes 0."
+    },
+    {
+     "evidence_id": "c3.E1",
+     "call_id": "c3",
+     "finding": "SHAP for probe: top supporting features dst_port (+0.090), conn_state REJ (+0.085), src_ip_bytes (+0.078), history Sr (+0.071), src_bytes/dst_bytes 0 (+0.066/+0.065)."
+    },
+    {
+     "evidence_id": "c4.E1",
+     "call_id": "c4",
+     "finding": "Nmap SYN Scan: a RST reply marks a port closed; scan traffic is dominated by rejected or never-completed connections."
+    },
+    {
+     "evidence_id": "c4.E2",
+     "call_id": "c4",
+     "finding": "MITRE T1046: scanning shows as one source opening many short connections to many destination ports, most carrying almost no payload."
+    }
+   ],
+   "conflicts": [],
+   "limitations": [
+    "Detector trained on a limited set of attack variants; same-source-IP pool stats are lower bounds from a sample.",
+    "No payload/protocol-level inspection beyond Zeek flow features."
+   ],
+   "recommended_action": "Treat 172.16.0.2 as a scanning host: rate-limit or block its outbound connections, alert on the 5131-port sweep, and correlate with other hosts to confirm scope of the discovery activity."
+  },
+  "metrics": {
+   "llm_calls": 5,
+   "tool_calls": 4,
+   "tool_failures": 0,
+   "cache_hits": 0,
+   "invalid_actions": 0,
+   "final_rejections": 0,
+   "prompt_tokens": 11489,
+   "completion_tokens": 1027,
+   "llm_seconds": 124.158,
+   "tool_seconds": 0.4914,
+   "wait_seconds": 119.294,
+   "wall_seconds": 124.654,
+   "total_tokens": 12516
+  }
+ }
+}

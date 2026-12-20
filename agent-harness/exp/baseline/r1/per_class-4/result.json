@@ -1,0 +1,139 @@
+{
+ "investigation_id": "5967368116a0",
+ "case_id": "per_class-4",
+ "row_id": 19165,
+ "scenario": "per_class",
+ "status": "completed",
+ "incomplete_reason": null,
+ "missing_required_tools": [],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "bruteforce",
+  "confidence": "medium",
+  "summary": "Detector predicts bruteforce with score 1.00 (margin 1.00, not low confidence). The flow is a short (2.5s) TCP/FTP session to port 21 with small byte counts (src 26, dst 76) and SF state, matching MITRE T1110 brute-force signature of short-lived sessions to an auth service. Only 1 of 16 features is outside the benign p01-p99 range. Source IP shows 18674 flows to 5057 ports, which is broad and could also indicate scanning, but the individual flow's FTP/short/small-byte profile aligns with brute force.",
+  "evidence": [
+   {
+    "evidence_id": "c1.E1",
+    "call_id": "c1",
+    "finding": "Detector rf-1c0c033097 predicted bruteforce with score 1.00, margin 1.00 over benign, low_confidence=False."
+   },
+   {
+    "evidence_id": "c2.E2",
+    "call_id": "c2",
+    "finding": "Flow is proto=tcp, service=ftp, conn_state=SF, history=ShAdtDTaFf."
+   },
+   {
+    "evidence_id": "c2.E3",
+    "call_id": "c2",
+    "finding": "Only 1 of 16 numeric features outside benign p01-p99 range; most deviating src_port z=0.9, is_file_transfered z=-0.9."
+   },
+   {
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "Same src_ip has 18674 pool flows to 5057 distinct dst ports and 596 dst IPs."
+   },
+   {
+    "evidence_id": "c3.E1",
+    "call_id": "c3",
+    "finding": "SHAP for bruteforce: top contributors dst_port (+0.168), dst_bytes (+0.100), history (+0.098), all supporting."
+   },
+   {
+    "evidence_id": "c5.E1",
+    "call_id": "c5",
+    "finding": "MITRE T1110: brute force network evidence is many similar short-lived sessions from same source to same auth service port (SSH, FTP)."
+   }
+  ],
+  "conflicts": [
+   "Source IP context (18674 flows, 5057 ports) is broad and could suggest scanning/probing rather than focused brute force on one service, but the individual flow's FTP/short/small-byte profile and detector confidence support bruteforce."
+  ],
+  "limitations": [
+   "Detector trained on limited attack variants; source-IP aggregate stats are lower bounds from a sample pool.",
+   "Single-flow features are close to benign range (only 1 feature outside p01-p99), so per-flow signal is weak."
+  ],
+  "recommended_action": "Correlate with other flows from 172.31.0.134 to port 21 to confirm repeated FTP login attempts; if confirmed, block the source and audit FTP credentials. Otherwise treat as a scanning host and apply rate limiting."
+ },
+ "metrics": {
+  "llm_calls": 6,
+  "tool_calls": 5,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 15623,
+  "completion_tokens": 1175,
+  "llm_seconds": 195.795,
+  "tool_seconds": 0.8136,
+  "wait_seconds": 185.286,
+  "wall_seconds": 196.614,
+  "total_tokens": 16798
+ },
+ "trace_path": "exp/baseline/r1/per_class-4/traces/per_class-4.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "bruteforce",
+ "correct": true,
+ "energy": {
+  "setup": {
+   "duration_s": 0.38,
+   "energy_j": 5.2904,
+   "cpu_energy_j": 1.4866,
+   "ram_energy_j": 3.8038,
+   "mean_cpu_power_w": 3.9102,
+   "mean_ram_power_w": 10.005,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 196.625,
+   "energy_j": 1979.6943,
+   "cpu_energy_j": 13.4896,
+   "ram_energy_j": 1966.2047,
+   "mean_cpu_power_w": 0.0686,
+   "mean_ram_power_w": 10.0,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.371,
+   "peak_rss_mb": 706.6,
+   "rss_start_mb": 257.6,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 3.447,
+   "peak_rss_mb": 862.0,
+   "rss_start_mb": 695.9,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

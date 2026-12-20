@@ -1,0 +1,131 @@
+{
+ "investigation_id": "280b1259c878",
+ "case_id": "per_class-1",
+ "row_id": 300695,
+ "scenario": "per_class",
+ "status": "completed",
+ "incomplete_reason": null,
+ "missing_required_tools": [],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "benign",
+  "confidence": "high",
+  "summary": "Flow 300695 is a completed (SF) DNS-over-TCP session to port 53. The detector predicts benign with score 1.00 and margin 1.00, no feature is outside the benign p01-p99 range, and SHAP features (dst_port=53, conn_state=SF, service=dns) all support benign. Behavior matches normal DNS-over-TCP, not scan/flood signatures.",
+  "evidence": [
+   {
+    "evidence_id": "c1.E1",
+    "call_id": "c1",
+    "finding": "Detector rf-1c0c033097 predicted benign with score 1.00, margin 1.00 over bruteforce, low_confidence=False."
+   },
+   {
+    "evidence_id": "c2.E2",
+    "call_id": "c2",
+    "finding": "Observed proto=tcp, service=dns, conn_state=SF, history=ShADadFf."
+   },
+   {
+    "evidence_id": "c2.E3",
+    "call_id": "c2",
+    "finding": "0 of 16 numeric features outside the benign p01-p99 range; most deviating is_file_transfered (z=-0.9)."
+   },
+   {
+    "evidence_id": "c3.E1",
+    "call_id": "c3",
+    "finding": "SHAP for benign: top supporting features dst_port (+0.087), conn_state (+0.086), dst_bytes (+0.079)."
+   },
+   {
+    "evidence_id": "c4.E1",
+    "call_id": "c4",
+    "finding": "Nmap SYN scan produces rejected/never-completed connections, unlike this completed SF session."
+   }
+  ],
+  "conflicts": [],
+  "limitations": [
+   "Detector trained on limited attack variants; same-source-IP pool shows 4549 flows but is a sample (lower bound)."
+  ],
+  "recommended_action": "No action required; close the alert as a false positive. Optionally monitor the source IP given its high flow volume."
+ },
+ "metrics": {
+  "llm_calls": 5,
+  "tool_calls": 4,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 11440,
+  "completion_tokens": 728,
+  "llm_seconds": 122.81,
+  "tool_seconds": 0.6014,
+  "wait_seconds": 119.318,
+  "wall_seconds": 123.416,
+  "total_tokens": 12168
+ },
+ "trace_path": "exp/baseline/r1/per_class-1/traces/per_class-1.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "benign",
+ "correct": true,
+ "energy": {
+  "setup": {
+   "duration_s": 0.361,
+   "energy_j": 5.0418,
+   "cpu_energy_j": 1.4088,
+   "ram_energy_j": 3.633,
+   "mean_cpu_power_w": 3.8988,
+   "mean_ram_power_w": 10.054,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 123.427,
+   "energy_j": 1242.7094,
+   "cpu_energy_j": 8.4846,
+   "ram_energy_j": 1234.2247,
+   "mean_cpu_power_w": 0.0687,
+   "mean_ram_power_w": 10.0,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.352,
+   "peak_rss_mb": 703.5,
+   "rss_start_mb": 257.8,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 2.156,
+   "peak_rss_mb": 857.5,
+   "rss_start_mb": 692.6,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}

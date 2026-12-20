@@ -1,0 +1,139 @@
+{
+ "investigation_id": "5b248c143c33",
+ "case_id": "per_class-10",
+ "row_id": 173336,
+ "scenario": "per_class",
+ "status": "completed",
+ "incomplete_reason": null,
+ "missing_required_tools": [],
+ "generated_by": "agent",
+ "assessment": {
+  "verdict": "probe",
+  "confidence": "medium",
+  "summary": "The individual flow (row_id=173336) has features within the benign p01-p99 range and the detector predicted benign, but with low confidence. However, the same source IP (172.31.0.134) shows 18674 pool flows to 5057 distinct destination ports with 42.9% REJ connections, matching MITRE T1046/T1595 port-scanning reconnaissance. The flow-level benign appearance is consistent with a single probe connection within a larger scan campaign.",
+  "evidence": [
+   {
+    "evidence_id": "c1.E1",
+    "call_id": "c1",
+    "finding": "Detector rf-1c0c033097 predicted benign (score 0.39, margin 0.14 over bruteforce, low_confidence=True)."
+   },
+   {
+    "evidence_id": "c2.E3",
+    "call_id": "c2",
+    "finding": "0 of 16 numeric features outside the benign p01-p99 range; most deviating feature duration z=0.9."
+   },
+   {
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "18674 pool flows from the same src_ip, 5057 distinct dst ports, conn_state REJ share 0.429."
+   },
+   {
+    "evidence_id": "c4.E1",
+    "call_id": "c4",
+    "finding": "MITRE T1046: scanning shows one source opening many short connections to many different destination ports, most carrying almost no payload."
+   },
+   {
+    "evidence_id": "c4.E2",
+    "call_id": "c4",
+    "finding": "MITRE T1595: active scanning sends probes to victim infrastructure to gather information before an attack."
+   },
+   {
+    "evidence_id": "c3.E1",
+    "call_id": "c3",
+    "finding": "SHAP for probe class (score 0.21): conn_state OTH supports (+0.039), dst_port 443 opposes (-0.019)."
+   }
+  ],
+  "conflicts": [
+   "Detector predicted benign (low confidence) while source-IP aggregate statistics strongly indicate a port-scanning campaign (probe)."
+  ],
+  "limitations": [
+   "The detector operates on single-flow features and cannot see cross-flow source-IP behavior; its low_confidence flag reflects this.",
+   "The 18674-flow count is a lower bound from the evaluation pool sample, not the full capture."
+  ],
+  "recommended_action": "Treat source IP 172.31.0.134 as a likely scanner; correlate all its flows, block or rate-limit at the edge, and enrich with full-capture port-sweep statistics before final disposition."
+ },
+ "metrics": {
+  "llm_calls": 6,
+  "tool_calls": 5,
+  "tool_failures": 0,
+  "cache_hits": 0,
+  "invalid_actions": 0,
+  "final_rejections": 0,
+  "prompt_tokens": 15893,
+  "completion_tokens": 1048,
+  "llm_seconds": 184.817,
+  "tool_seconds": 0.7524,
+  "wait_seconds": 179.317,
+  "wall_seconds": 185.571,
+  "total_tokens": 16941
+ },
+ "trace_path": "../agent-harness/exp/compact/r1/per_class-10/traces/per_class-10.json",
+ "trace_valid": true,
+ "trace_failed_checks": [],
+ "truth": "dos",
+ "correct": false,
+ "energy": {
+  "setup": {
+   "duration_s": 0.383,
+   "energy_j": 5.2629,
+   "cpu_energy_j": 1.4867,
+   "ram_energy_j": 3.7762,
+   "mean_cpu_power_w": 3.8867,
+   "mean_ram_power_w": 9.872,
+   "gpu_energy_reported_j": 0.0
+  },
+  "investigation": {
+   "duration_s": 185.58,
+   "energy_j": 1862.8261,
+   "cpu_energy_j": 7.0716,
+   "ram_energy_j": 1855.7545,
+   "mean_cpu_power_w": 0.0381,
+   "mean_ram_power_w": 10.0,
+   "gpu_energy_reported_j": 0.0
+  },
+  "method": {
+   "tool": "codecarbon",
+   "version": "3.3.3",
+   "tracking_mode": "process",
+   "nature": "modelled",
+   "energy_j_is": "cpu_energy + ram_energy of this process (GPU excluded)",
+   "measure_power_secs": 1,
+   "country_iso_code": "LKA",
+   "rapl_readable": false,
+   "cpu_model": "13th Gen Intel(R) Core(TM) i9-13900K",
+   "cpu_count": 32,
+   "ram_total_size_gb": 31.09738540649414,
+   "gpu_tracked": false,
+   "ram_note": "RAM power is modelled with a floor (10 W on x86) whatever the process size, so ram_energy_j is about floor x duration and mostly tracks elapsed time; use cpu_energy_j to compare the work done",
+   "outside_boundary": [
+    "LLM inference (provider hardware)",
+    "GPU",
+    "disk",
+    "network",
+    "cooling",
+    "PSU losses"
+   ],
+   "caveat": "process-mode estimate (not a hardware reading), shared machine, indicative only; compare configurations on the same machine, do not quote as an absolute footprint"
+  }
+ },
+ "resources": {
+  "setup": {
+   "cpu_time_s": 0.373,
+   "peak_rss_mb": 703.1,
+   "rss_start_mb": 257.4,
+   "peak_is": "phase peak"
+  },
+  "investigation": {
+   "cpu_time_s": 1.809,
+   "peak_rss_mb": 847.5,
+   "rss_start_mb": 692.3,
+   "peak_is": "phase peak"
+  },
+  "method": {
+   "scope": "this Python process only (LLM provider and GPU outside the boundary)",
+   "cpu_time": "time.process_time() delta (user+system, all threads)",
+   "peak_rss": "VmHWM after resetting the kernel peak counter at phase start",
+   "energy_tracker_on": true
+  }
+ }
+}
