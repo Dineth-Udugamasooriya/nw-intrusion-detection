@@ -1,8 +1,8 @@
 {
  "schema_version": "trace-v2",
- "investigation_id": "5b248c143c33",
- "started_at": "2026-12-20T21:01:10.073+00:00",
- "finished_at": "2026-12-20T21:04:15.644+00:00",
+ "investigation_id": "9da6721eb221",
+ "started_at": "2026-12-22T19:09:06.445+00:00",
+ "finished_at": "2026-12-22T19:12:12.468+00:00",
  "case": {
   "case_id": "per_class-10",
   "scenario": "per_class",
@@ -61,14 +61,14 @@
   "prompt_version": "v2",
   "code_sha256": {
    "agent_harness.py": "6de888e446578473",
-   "agent_tools.py": "217efa6c7bef0b42"
+   "agent_tools.py": "c8bb4354f8f3c254"
   }
  },
- "system_prompt": "You are a network-security investigation agent supporting a 5G O-RAN security analyst.\nOBJECTIVE: An intrusion-detection alert was raised on one network flow. Decide whether the flow is benign or an intrusion and, if an intrusion, which attack family it belongs to (classes: benign|bruteforce|dos|probe). Justify the decision only with evidence returned by your tools.\n\nTOOLS (one call per turn):\n{\"name\": \"run_intrusion_detector\", \"description\": \"Run the trained intrusion detector (Random Forest on Zeek flow features) on one flow. Returns predicted class, per-class scores, margin to the runner-up class, a low_confidence flag and the model id.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"inspect_traffic\", \"description\": \"Retrieve the flow record and compute statistics: observed feature values vs the benign reference (training data) and aggregate stats of other pool flows from the same source IP.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"include_context\": {\"type\": \"boolean\", \"default\": true, \"description\": \"add same-source-IP aggregate statistics\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8, \"description\": \"number of most-deviating features to return\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"explain_prediction\", \"description\": \"Local SHAP explanation of the detector for one flow and one target class (default: its predicted class). Use target_class to explain a competing class.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"target_class\": {\"type\": \"string\", \"enum\": [\"benign\", \"bruteforce\", \"dos\", \"probe\"], \"description\": \"class to explain\"}, \"top_k\": {\"type\": \"integer\", \"default\": 8}}, \"required\": [\"row_id\"]}\n{\"name\": \"retrieve_security_knowledge\", \"description\": \"Search the local collection of security guidance (MITRE ATT&CK, Zeek docs, Nmap docs, NIST, RFCs). Returns passages with passage_id, source title and URL. Use short keyword queries describing the observed behaviour.\", \"args\": {\"query\": {\"type\": \"string\", \"description\": \"keywords\"}, \"k\": {\"type\": \"integer\", \"default\": 3}}, \"required\": [\"query\"]}\n\nHOW TO WORK\n- You choose the tool order, the arguments and any follow-up calls, using what earlier results showed.\n- A standard investigation needs at least one successful call to every tool above; do not give a final answer before that.\n- Evidence can be incomplete or conflicting (for example low_confidence from the detector, or detector class not matching traffic statistics or security guidance). In that case make additional, purposeful calls (for example explain the runner-up class with target_class, or search guidance for the competing hypothesis). If the conflict remains unresolved, use verdict \"insufficient_evidence\" instead of guessing.\n- The detector was trained on a limited set of attack variants and can be wrong on unseen ones.\n- If a tool result has ok=false, read the error, fix the arguments and retry, or continue without that tool. Never invent tool results.\n- Limits: at most 10 tool calls and 14 turns.\n\nOUTPUT: reply with exactly ONE JSON object and nothing else.\nTool call: {\"thought\": \"<=40 words\", \"action\": \"tool\", \"tool\": \"<tool name>\", \"args\": {...}}\nFinal answer: {\"thought\": \"...\", \"action\": \"final\", \"assessment\": {\"verdict\": \"<benign|bruteforce|dos|probe|insufficient_evidence>\", \"confidence\": \"low|medium|high\", \"summary\": \"<=80 words\", \"evidence\": [{\"evidence_id\": \"c2.E3\", \"finding\": \"specific observation restated from that evidence item\"}], \"conflicts\": [\"...\"], \"limitations\": [\"...\"], \"recommended_action\": \"...\"}}\nEvery evidence item must cite an evidence_id that appears in the \"evidence\" list of a TOOL_RESULT you received, and its finding must restate values that are in that returned result. Do not cite anything you did not receive.",
+ "system_prompt": "You are a network-security investigation agent supporting a 5G O-RAN security analyst.\nOBJECTIVE: An intrusion-detection alert was raised on one network flow. Decide whether the flow is benign or an intrusion and, if an intrusion, which attack family it belongs to (classes: benign|bruteforce|dos|probe). Justify the decision only with evidence returned by your tools.\n\nTOOLS (one call per turn):\n{\"name\": \"run_intrusion_detector\", \"description\": \"Run the trained intrusion detector (Random Forest on Zeek flow features) on one flow. Returns predicted class, per-class scores, margin to the runner-up class, a low_confidence flag and the model id.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"inspect_traffic\", \"description\": \"Retrieve the flow record and compute statistics: observed feature values vs the benign reference (training data) and aggregate stats of other pool flows from the same source IP.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"include_context\": {\"type\": \"boolean\", \"default\": false, \"description\": \"add same-source-IP aggregate statistics\"}, \"top_k\": {\"type\": \"integer\", \"default\": 1, \"description\": \"number of most-deviating features to return\"}}, \"required\": [\"row_id\"]}\n{\"name\": \"explain_prediction\", \"description\": \"Local SHAP explanation of the detector for one flow and one target class (default: its predicted class). Use target_class to explain a competing class.\", \"args\": {\"row_id\": {\"type\": \"integer\", \"description\": \"row_id of the flow under investigation\"}, \"target_class\": {\"type\": \"string\", \"enum\": [\"benign\", \"bruteforce\", \"dos\", \"probe\"], \"description\": \"class to explain\"}, \"top_k\": {\"type\": \"integer\", \"default\": 1}}, \"required\": [\"row_id\"]}\n{\"name\": \"retrieve_security_knowledge\", \"description\": \"Search the local collection of security guidance (MITRE ATT&CK, Zeek docs, Nmap docs, NIST, RFCs). Returns passages with passage_id, source title and URL. Use short keyword queries describing the observed behaviour.\", \"args\": {\"query\": {\"type\": \"string\", \"description\": \"keywords\"}, \"k\": {\"type\": \"integer\", \"default\": 1}}, \"required\": [\"query\"]}\n\nHOW TO WORK\n- You choose the tool order, the arguments and any follow-up calls, using what earlier results showed.\n- A standard investigation needs at least one successful call to every tool above; do not give a final answer before that.\n- Evidence can be incomplete or conflicting (for example low_confidence from the detector, or detector class not matching traffic statistics or security guidance). In that case make additional, purposeful calls (for example explain the runner-up class with target_class, or search guidance for the competing hypothesis). If the conflict remains unresolved, use verdict \"insufficient_evidence\" instead of guessing.\n- The detector was trained on a limited set of attack variants and can be wrong on unseen ones.\n- If a tool result has ok=false, read the error, fix the arguments and retry, or continue without that tool. Never invent tool results.\n- Limits: at most 10 tool calls and 14 turns.\n\nOUTPUT: reply with exactly ONE JSON object and nothing else.\nTool call: {\"thought\": \"<=40 words\", \"action\": \"tool\", \"tool\": \"<tool name>\", \"args\": {...}}\nFinal answer: {\"thought\": \"...\", \"action\": \"final\", \"assessment\": {\"verdict\": \"<benign|bruteforce|dos|probe|insufficient_evidence>\", \"confidence\": \"low|medium|high\", \"summary\": \"<=80 words\", \"evidence\": [{\"evidence_id\": \"c2.E3\", \"finding\": \"specific observation restated from that evidence item\"}], \"conflicts\": [\"...\"], \"limitations\": [\"...\"], \"recommended_action\": \"...\"}}\nEvery evidence item must cite an evidence_id that appears in the \"evidence\" list of a TOOL_RESULT you received, and its finding must restate values that are in that returned result. Do not cite anything you did not receive.",
  "steps": [
   {
    "type": "llm",
-   "seconds": 1.394,
+   "seconds": 0.378,
    "prompt_tokens": 992,
    "completion_tokens": 53,
    "raw": "{\"thought\": \"Start by running the intrusion detector on the flagged flow to get the predicted class and confidence.\", \"action\": \"tool\", \"tool\": \"run_intrusion_detector\", \"args\": {\"row_id\": 173336}}",
@@ -78,7 +78,7 @@
     "http_retries": 0,
     "wait_s": 0.0
    },
-   "t": 1.394
+   "t": 0.378
   },
   {
    "type": "tool",
@@ -89,159 +89,205 @@
    "args": {
     "row_id": 173336
    },
-   "seconds": 0.0356,
+   "seconds": 0.0796,
    "evidence_ids": [
     "c1.E1"
    ],
-   "t": 1.43
+   "t": 0.458
   },
   {
    "type": "llm",
-   "seconds": 0.43,
+   "seconds": 1.368,
    "prompt_tokens": 1316,
-   "completion_tokens": 67,
-   "raw": "{\"thought\": \"Detector says benign but low confidence. Inspect the traffic features and same-source-IP context to verify.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 173336, \"include_context\": true, \"top_k\": 8}}",
+   "completion_tokens": 65,
+   "raw": "{\"thought\": \"Detector says benign but low confidence. Inspect traffic features vs benign reference to see actual deviations.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 173336, \"include_context\": true, \"top_k\": 5}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_a1293f40b5",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 1.826
+  },
+  {
+   "type": "tool",
+   "call_id": "c2",
+   "tool": "inspect_traffic",
+   "ok": false,
+   "status": "rejected",
+   "error_type": "invalid_arguments",
+   "error": "'top_k' must be <= 1",
+   "t": 1.827
+  },
+  {
+   "type": "llm",
+   "seconds": 0.407,
+   "prompt_tokens": 1451,
+   "completion_tokens": 63,
+   "raw": "{\"thought\": \"top_k must be <=1. Retry with top_k=1 and include context.\", \"action\": \"tool\", \"tool\": \"inspect_traffic\", \"args\": {\"row_id\": 173336, \"include_context\": true, \"top_k\": 1}}",
    "meta": {
     "served_model": "qwen/qwen3.8-27b",
     "system_fingerprint": "fp_424cb89518",
     "http_retries": 0,
     "wait_s": 0.0
    },
-   "t": 1.86
+   "t": 2.234
   },
   {
    "type": "tool",
-   "call_id": "c2",
+   "call_id": "c3",
    "tool": "inspect_traffic",
    "ok": true,
    "status": "success",
    "args": {
     "row_id": 173336,
     "include_context": true,
-    "top_k": 8
+    "top_k": 1
    },
-   "seconds": 0.0087,
+   "seconds": 0.0117,
    "evidence_ids": [
-    "c2.E1",
-    "c2.E2",
-    "c2.E3",
-    "c2.E4"
+    "c3.E1",
+    "c3.E2",
+    "c3.E3",
+    "c3.E4"
    ],
-   "t": 1.868
+   "t": 2.247
   },
   {
    "type": "llm",
-   "seconds": 0.506,
-   "prompt_tokens": 2552,
-   "completion_tokens": 93,
-   "raw": "{\"thought\": \"Flow features are within benign range, but the same source IP shows 18674 flows to 5057 distinct ports - a strong scanning/probing signature. Let me explain the runner-up and probe classes.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 173336, \"target_class\": \"probe\", \"top_k\": 8}}",
+   "seconds": 0.737,
+   "prompt_tokens": 2152,
+   "completion_tokens": 98,
+   "raw": "{\"thought\": \"Flow itself is benign-like (0 features outside range), but same src_ip has 18674 flows to 5057 distinct ports - looks like a scan/probe source. Explain the runner-up bruteforce and probe classes.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 173336, \"target_class\": \"probe\", \"top_k\": 1}}",
    "meta": {
     "served_model": "qwen/qwen3.8-27b",
-    "system_fingerprint": "fp_424cb89518",
+    "system_fingerprint": "fp_8bf1a8fb13",
     "http_retries": 0,
     "wait_s": 0.0
    },
-   "t": 2.374
+   "t": 2.984
   },
   {
    "type": "tool",
-   "call_id": "c3",
+   "call_id": "c4",
    "tool": "explain_prediction",
    "ok": true,
    "status": "success",
    "args": {
     "row_id": 173336,
     "target_class": "probe",
-    "top_k": 8
+    "top_k": 1
    },
-   "seconds": 0.4568,
+   "seconds": 0.4141,
    "evidence_ids": [
-    "c3.E1"
+    "c4.E1"
    ],
-   "t": 2.831
+   "t": 3.399
   },
   {
    "type": "llm",
-   "seconds": 59.775,
-   "prompt_tokens": 3074,
-   "completion_tokens": 83,
-   "raw": "{\"thought\": \"The single flow looks benign, but the source IP context (18674 flows, 5057 ports) is a strong scanning signature. Search security guidance for port scanning behavior.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"port scanning many distinct destination ports source IP reconnaissance\", \"k\": 3}}",
+   "seconds": 59.806,
+   "prompt_tokens": 2450,
+   "completion_tokens": 78,
+   "raw": "{\"thought\": \"Probe class is weakly supported by conn_state=OTH. The same-source context (5057 distinct dst ports) strongly suggests scanning. Search security guidance for port scanning behavior.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"port scan many distinct destination ports probe\", \"k\": 2}}",
    "meta": {
     "served_model": "qwen/qwen3.8-27b",
-    "system_fingerprint": "fp_a1293f40b5",
+    "system_fingerprint": "fp_3f7cb2e2dd",
     "http_retries": 0,
-    "wait_s": 59.169
+    "wait_s": 58.975
    },
-   "t": 62.606
-  },
-  {
-   "type": "tool",
-   "call_id": "c4",
-   "tool": "retrieve_security_knowledge",
-   "ok": true,
-   "status": "success",
-   "args": {
-    "query": "port scanning many distinct destination ports source IP reconnaissance",
-    "k": 3
-   },
-   "seconds": 0.0007,
-   "evidence_ids": [
-    "c4.E1",
-    "c4.E2",
-    "c4.E3"
-   ],
-   "t": 62.607
-  },
-  {
-   "type": "llm",
-   "seconds": 60.854,
-   "prompt_tokens": 3724,
-   "completion_tokens": 87,
-   "raw": "{\"thought\": \"Guidance confirms scanning = one source, many short connections to many ports. The source IP context matches this. Let me explain the runner-up bruteforce class to rule it out.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 173336, \"target_class\": \"bruteforce\", \"top_k\": 8}}",
-   "meta": {
-    "served_model": "qwen/qwen3.8-27b",
-    "system_fingerprint": "fp_424cb89518",
-    "http_retries": 0,
-    "wait_s": 60.199
-   },
-   "t": 123.461
+   "t": 63.205
   },
   {
    "type": "tool",
    "call_id": "c5",
+   "tool": "retrieve_security_knowledge",
+   "ok": false,
+   "status": "rejected",
+   "error_type": "invalid_arguments",
+   "error": "'k' must be <= 1",
+   "t": 63.206
+  },
+  {
+   "type": "llm",
+   "seconds": 0.473,
+   "prompt_tokens": 2598,
+   "completion_tokens": 53,
+   "raw": "{\"thought\": \"k must be <=1. Retry with k=1.\", \"action\": \"tool\", \"tool\": \"retrieve_security_knowledge\", \"args\": {\"query\": \"port scan many distinct destination ports probe\", \"k\": 1}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_424cb89518",
+    "http_retries": 0,
+    "wait_s": 0.0
+   },
+   "t": 63.68
+  },
+  {
+   "type": "tool",
+   "call_id": "c6",
+   "tool": "retrieve_security_knowledge",
+   "ok": true,
+   "status": "success",
+   "args": {
+    "query": "port scan many distinct destination ports probe",
+    "k": 1
+   },
+   "seconds": 0.0021,
+   "evidence_ids": [
+    "c6.E1"
+   ],
+   "t": 63.682
+  },
+  {
+   "type": "llm",
+   "seconds": 60.548,
+   "prompt_tokens": 2889,
+   "completion_tokens": 75,
+   "raw": "{\"thought\": \"Guidance confirms scanning signature. Explain the runner-up bruteforce class to resolve the conflict between benign prediction and probe context.\", \"action\": \"tool\", \"tool\": \"explain_prediction\", \"args\": {\"row_id\": 173336, \"target_class\": \"bruteforce\", \"top_k\": 1}}",
+   "meta": {
+    "served_model": "qwen/qwen3.8-27b",
+    "system_fingerprint": "fp_393c8d7a03",
+    "http_retries": 0,
+    "wait_s": 59.721
+   },
+   "t": 124.231
+  },
+  {
+   "type": "tool",
+   "call_id": "c7",
    "tool": "explain_prediction",
    "ok": true,
    "status": "success",
    "args": {
     "row_id": 173336,
     "target_class": "bruteforce",
-    "top_k": 8
+    "top_k": 1
    },
-   "seconds": 0.2506,
+   "seconds": 0.3244,
    "evidence_ids": [
-    "c5.E1"
+    "c7.E1"
    ],
-   "t": 123.712
+   "t": 124.556
   },
   {
    "type": "llm",
-   "seconds": 61.859,
-   "prompt_tokens": 4235,
-   "completion_tokens": 665,
-   "raw": "{\"thought\": \"I have evidence from all four tools. The single flow is benign-looking, but the source IP context (18674 flows, 5057 distinct ports, 42.9% REJ) strongly matches MITRE T1046/T1595 port scanning. The detector's low confidence and the source-level scanning signature point to probe. I'll finalize.\", \"action\": \"final\", \"assessment\": {\"verdict\": \"probe\", \"confidence\": \"medium\", \"summary\": \"The individual flow (row_id=173336) has features within the benign p01-p99 range and the detector predicted benign, but with low confidence. However, the same source IP (172.31.0.134) shows 18674 pool flows to 5057 distinct destination ports with 42.9% REJ connections, matching MITRE T1046/T1595 port-scanning reconnaissance. The flow-level benign appearance is consistent with a single probe connection within a larger scan campaign.\", \"evidence\": [{\"evidence_id\": \"c1.E1\", \"finding\": \"Detector rf-1c0c033097 predicted benign (score 0.39, margin 0.14 over bruteforce, low_confidence=True).\"}, {\"evidence_id\": \"c2.E3\", \"finding\": \"0 of 16 numeric features outside the benign p01-p99 range; most deviating feature duration z=0.9.\"}, {\"evidence_id\": \"c2.E4\", \"finding\": \"18674 pool flows from the same src_ip, 5057 distinct dst ports, conn_state REJ share 0.429.\"}, {\"evidence_id\": \"c4.E1\", \"finding\": \"MITRE T1046: scanning shows one source opening many short connections to many different destination ports, most carrying almost no payload.\"}, {\"evidence_id\": \"c4.E2\", \"finding\": \"MITRE T1595: active scanning sends probes to victim infrastructure to gather information before an attack.\"}, {\"evidence_id\": \"c3.E1\", \"finding\": \"SHAP for probe class (score 0.21): conn_state OTH supports (+0.039), dst_port 443 opposes (-0.019).\"}], \"conflicts\": [\"Detector predicted benign (low confidence) while source-IP aggregate statistics strongly indicate a port-scanning campaign (probe).\"], \"limitations\": [\"The detector operates on single-flow features and cannot see cross-flow source-IP behavior; its low_confidence flag reflects this.\", \"The 18674-flow count is a lower bound from the evaluation pool sample, not the full capture.\"], \"recommended_action\": \"Treat source IP 172.31.0.134 as a likely scanner; correlate all its flows, block or rate-limit at the edge, and enrich with full-capture port-sweep statistics before final disposition.\"}}",
+   "seconds": 61.466,
+   "prompt_tokens": 3173,
+   "completion_tokens": 549,
+   "raw": "{\"thought\": \"Bruteforce is opposed by src_port, so it's not the driver. The single flow is benign-like, but the source IP context (5057 distinct dst ports, 18674 flows, mostly REJ/short) matches MITRE T1046 network service discovery = probe. The alert is on this flow within a scanning source. Verdict probe, medium confidence.\", \"action\": \"final\", \"assessment\": {\"verdict\": \"probe\", \"confidence\": \"medium\", \"summary\": \"The individual flow is benign-like (0/16 features outside benign range) and the detector predicted benign with low confidence. However, the same source IP (172.31.0.134) shows 18674 flows to 5057 distinct destination ports with mostly REJ/short connections, matching MITRE T1046 network service discovery (port scanning). This is a probe activity.\", \"evidence\": [{\"evidence_id\": \"c1.E1\", \"finding\": \"Detector predicted benign (score 0.39, margin 0.14 over bruteforce, low_confidence=True)\"}, {\"evidence_id\": \"c3.E3\", \"finding\": \"0 of 16 numeric features outside benign p01-p99 range; most deviating duration z=0.9\"}, {\"evidence_id\": \"c3.E4\", \"finding\": \"18674 pool flows from same src_ip, 5057 distinct dst ports, conn_state REJ 0.429/SF 0.272, median_duration 0.000321\"}, {\"evidence_id\": \"c6.E1\", \"finding\": \"MITRE T1046: scanning shows one source opening many short connections to many different destination ports, most carrying almost no payload\"}, {\"evidence_id\": \"c4.E1\", \"finding\": \"SHAP for probe class: conn_state=OTH supports probe (+0.039)\"}], \"conflicts\": [\"Detector predicted benign (low confidence) while source-IP aggregate context indicates scanning/probe behavior\"], \"limitations\": [\"Detector trained on limited attack variants; single-flow features are benign-like so classification relies on same-source aggregate context\", \"Pool counts are lower bounds from a sample\"], \"recommended_action\": \"Treat source IP 172.31.0.134 as a scanning host; apply rate-limiting/blocking and correlate with other flows from this source to confirm the probe campaign.\"}}",
    "meta": {
     "served_model": "qwen/qwen3.8-27b",
-    "system_fingerprint": "fp_21e59ac2de",
+    "system_fingerprint": "fp_3f7cb2e2dd",
     "http_retries": 0,
-    "wait_s": 59.949
+    "wait_s": 59.874
    },
-   "t": 185.571
+   "t": 186.022
   }
  ],
  "calls": [
   {
    "call_id": "c1",
-   "investigation_id": "5b248c143c33",
+   "investigation_id": "9da6721eb221",
    "tool": "run_intrusion_detector",
    "args": {
     "row_id": 173336
@@ -251,9 +297,9 @@
    "executed": true,
    "cached": false,
    "cached_from": null,
-   "started_at": "2026-12-20T21:01:11.468+00:00",
-   "ended_at": "2026-12-20T21:01:11.503+00:00",
-   "duration_s": 0.0356,
+   "started_at": "2026-12-22T19:09:06.824+00:00",
+   "ended_at": "2026-12-22T19:09:06.904+00:00",
+   "duration_s": 0.0796,
    "error_type": null,
    "error": null,
    "result": {
@@ -283,21 +329,44 @@
   },
   {
    "call_id": "c2",
-   "investigation_id": "5b248c143c33",
+   "investigation_id": "9da6721eb221",
    "tool": "inspect_traffic",
    "args": {
     "row_id": 173336,
     "include_context": true,
-    "top_k": 8
+    "top_k": 5
+   },
+   "status": "rejected",
+   "ok": false,
+   "executed": false,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-22T19:09:08.272+00:00",
+   "ended_at": "2026-12-22T19:09:08.272+00:00",
+   "duration_s": 0.0,
+   "error_type": "invalid_arguments",
+   "error": "'top_k' must be <= 1",
+   "result": null,
+   "result_sha256": null,
+   "evidence_ids": []
+  },
+  {
+   "call_id": "c3",
+   "investigation_id": "9da6721eb221",
+   "tool": "inspect_traffic",
+   "args": {
+    "row_id": 173336,
+    "include_context": true,
+    "top_k": 1
    },
    "status": "success",
    "ok": true,
    "executed": true,
    "cached": false,
    "cached_from": null,
-   "started_at": "2026-12-20T21:01:11.933+00:00",
-   "ended_at": "2026-12-20T21:01:11.942+00:00",
-   "duration_s": 0.0087,
+   "started_at": "2026-12-22T19:09:08.680+00:00",
+   "ended_at": "2026-12-22T19:09:08.692+00:00",
+   "duration_s": 0.0117,
    "error_type": null,
    "error": null,
    "result": {
@@ -323,69 +392,6 @@
       "benign_p01": 0.0,
       "benign_p99": 513.86547,
       "z_vs_benign": 0.925418,
-      "outside_benign_p01_p99": false
-     },
-     {
-      "feature": "is_file_transfered",
-      "value": 0.0,
-      "benign_median": 0.0,
-      "benign_p01": 0.0,
-      "benign_p99": 1.0,
-      "z_vs_benign": -0.870106,
-      "outside_benign_p01_p99": false
-     },
-     {
-      "feature": "is_GET_mthd",
-      "value": 0.0,
-      "benign_median": 0.0,
-      "benign_p01": 0.0,
-      "benign_p99": 1.0,
-      "z_vs_benign": -0.855753,
-      "outside_benign_p01_p99": false
-     },
-     {
-      "feature": "http_trans_depth",
-      "value": 0.0,
-      "benign_median": 0.0,
-      "benign_p01": 0.0,
-      "benign_p99": 175.0,
-      "z_vs_benign": -0.611285,
-      "outside_benign_p01_p99": false
-     },
-     {
-      "feature": "ip_proto",
-      "value": 6.0,
-      "benign_median": 6.0,
-      "benign_p01": 6.0,
-      "benign_p99": 17.0,
-      "z_vs_benign": -0.513044,
-      "outside_benign_p01_p99": false
-     },
-     {
-      "feature": "dst_port",
-      "value": 443.0,
-      "benign_median": 80.0,
-      "benign_p01": 53.0,
-      "benign_p99": 21114.0,
-      "z_vs_benign": -0.239346,
-      "outside_benign_p01_p99": false
-     },
-     {
-      "feature": "dst_ip_bytes",
-      "value": 4832.0,
-      "benign_median": 6456.0,
-      "benign_p01": 0.0,
-      "benign_p99": 239109139.0,
-      "z_vs_benign": -0.204868,
-      "outside_benign_p01_p99": false
-     },
-     {
-      "feature": "dst_pkts",
-      "value": 60.0,
-      "benign_median": 24.0,
-      "benign_p01": 0.0,
-      "benign_p99": 163303.0,
-      "z_vs_benign": -0.20288,
       "outside_benign_p01_p99": false
      }
     ],
@@ -422,31 +428,31 @@
      ]
     }
    },
-   "result_sha256": "f0fefbc88cc93713eb5440114a3e6656fcc0c90455031a4e3f0c814cb2da4fd1",
+   "result_sha256": "7cbc9fed04b6c1a488c99a04bee1cd45a7f095e3f70876507f10d2186bf253c1",
    "evidence_ids": [
-    "c2.E1",
-    "c2.E2",
-    "c2.E3",
-    "c2.E4"
+    "c3.E1",
+    "c3.E2",
+    "c3.E3",
+    "c3.E4"
    ]
   },
   {
-   "call_id": "c3",
-   "investigation_id": "5b248c143c33",
+   "call_id": "c4",
+   "investigation_id": "9da6721eb221",
    "tool": "explain_prediction",
    "args": {
     "row_id": 173336,
     "target_class": "probe",
-    "top_k": 8
+    "top_k": 1
    },
    "status": "success",
    "ok": true,
    "executed": true,
    "cached": false,
    "cached_from": null,
-   "started_at": "2026-12-20T21:01:12.448+00:00",
-   "ended_at": "2026-12-20T21:01:12.904+00:00",
-   "duration_s": 0.4568,
+   "started_at": "2026-12-22T19:09:09.430+00:00",
+   "ended_at": "2026-12-22T19:09:09.844+00:00",
+   "duration_s": 0.4141,
    "error_type": null,
    "error": null,
    "result": {
@@ -462,125 +468,89 @@
       "value": "OTH",
       "contribution": 0.039345,
       "effect": "supports"
-     },
-     {
-      "feature": "dst_port",
-      "value": 443,
-      "contribution": -0.01901,
-      "effect": "opposes"
-     },
-     {
-      "feature": "src_ip_bytes",
-      "value": 88198,
-      "contribution": -0.016607,
-      "effect": "opposes"
-     },
-     {
-      "feature": "dst_ip_bytes",
-      "value": 4832,
-      "contribution": -0.016036,
-      "effect": "opposes"
-     },
-     {
-      "feature": "duration",
-      "value": 160.779727,
-      "contribution": -0.014193,
-      "effect": "opposes"
-     },
-     {
-      "feature": "history",
-      "value": "^dtDTTa",
-      "contribution": -0.013923,
-      "effect": "opposes"
-     },
-     {
-      "feature": "src_bytes",
-      "value": 42619.0,
-      "contribution": -0.010607,
-      "effect": "opposes"
-     },
-     {
-      "feature": "src_pkts",
-      "value": 74,
-      "contribution": -0.010059,
-      "effect": "opposes"
      }
     ]
    },
-   "result_sha256": "1b1abc2fa801ec18f10b526cc2e8c90c03f28eaa1b413b36bf6cd326705891ef",
+   "result_sha256": "103e0bfa9d6cf35e9b9249427cac057f6d9fb978f36ff31ba41bc0b99efce3eb",
    "evidence_ids": [
-    "c3.E1"
-   ]
-  },
-  {
-   "call_id": "c4",
-   "investigation_id": "5b248c143c33",
-   "tool": "retrieve_security_knowledge",
-   "args": {
-    "query": "port scanning many distinct destination ports source IP reconnaissance",
-    "k": 3
-   },
-   "status": "success",
-   "ok": true,
-   "executed": true,
-   "cached": false,
-   "cached_from": null,
-   "started_at": "2026-12-20T21:02:12.680+00:00",
-   "ended_at": "2026-12-20T21:02:12.681+00:00",
-   "duration_s": 0.0007,
-   "error_type": null,
-   "error": null,
-   "result": {
-    "query": "port scanning many distinct destination ports source IP reconnaissance",
-    "retrieval": "TF-IDF (1-2 grams) cosine similarity over local passages",
-    "passages": [
-     {
-      "passage_id": "K01",
-      "score": 0.185865,
-      "source_title": "MITRE ATT&CK T1046: Network Service Discovery",
-      "url": "https://attack.mitre.org/techniques/T1046/",
-      "text": "Adversaries may scan remote hosts to learn which network services are listening, so they can pick targets for later steps. In flow data this usually shows up as one source opening many short connections to many different destination ports or hosts, most of them carrying almost no payload."
-     },
-     {
-      "passage_id": "K02",
-      "score": 0.146298,
-      "source_title": "MITRE ATT&CK T1595: Active Scanning",
-      "url": "https://attack.mitre.org/techniques/T1595/",
-      "text": "Active scanning means sending probes directly to victim infrastructure to gather information before an attack, for example sweeping IP ranges, checking services for known vulnerabilities, or guessing paths with wordlists. The probing traffic is generated by the adversary and is visible in network telemetry."
-     },
-     {
-      "passage_id": "K16",
-      "score": 0.081026,
-      "source_title": "NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)",
-      "url": "https://www.kaggle.com/datasets/netslabdemo/netslab-5g-oran-idd",
-      "text": "The dataset was collected on a 5G O-RAN testbed. Benign traffic includes video streaming, downloads, browsing and iPerf3 sessions. Attack categories are DoS, DDoS, probe (port scanning, OS fingerprinting), brute force (SSH, FTP) and web attacks. Flow-level features are extracted with Zeek from packet captures taken at the O-CU."
-     }
-    ]
-   },
-   "result_sha256": "dc2347fa17952e26fece3818993295bf1d3385414093e8d49a77885d681b41d3",
-   "evidence_ids": [
-    "c4.E1",
-    "c4.E2",
-    "c4.E3"
+    "c4.E1"
    ]
   },
   {
    "call_id": "c5",
-   "investigation_id": "5b248c143c33",
-   "tool": "explain_prediction",
+   "investigation_id": "9da6721eb221",
+   "tool": "retrieve_security_knowledge",
    "args": {
-    "row_id": 173336,
-    "target_class": "bruteforce",
-    "top_k": 8
+    "query": "port scan many distinct destination ports probe",
+    "k": 2
+   },
+   "status": "rejected",
+   "ok": false,
+   "executed": false,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-22T19:10:09.652+00:00",
+   "ended_at": "2026-12-22T19:10:09.652+00:00",
+   "duration_s": 0.0,
+   "error_type": "invalid_arguments",
+   "error": "'k' must be <= 1",
+   "result": null,
+   "result_sha256": null,
+   "evidence_ids": []
+  },
+  {
+   "call_id": "c6",
+   "investigation_id": "9da6721eb221",
+   "tool": "retrieve_security_knowledge",
+   "args": {
+    "query": "port scan many distinct destination ports probe",
+    "k": 1
    },
    "status": "success",
    "ok": true,
    "executed": true,
    "cached": false,
    "cached_from": null,
-   "started_at": "2026-12-20T21:03:13.535+00:00",
-   "ended_at": "2026-12-20T21:03:13.785+00:00",
-   "duration_s": 0.2506,
+   "started_at": "2026-12-22T19:10:10.126+00:00",
+   "ended_at": "2026-12-22T19:10:10.128+00:00",
+   "duration_s": 0.0021,
+   "error_type": null,
+   "error": null,
+   "result": {
+    "query": "port scan many distinct destination ports probe",
+    "retrieval": "TF-IDF (1-2 grams) cosine similarity over local passages",
+    "passages": [
+     {
+      "passage_id": "K01",
+      "score": 0.284469,
+      "source_title": "MITRE ATT&CK T1046: Network Service Discovery",
+      "url": "https://attack.mitre.org/techniques/T1046/",
+      "text": "Adversaries may scan remote hosts to learn which network services are listening, so they can pick targets for later steps. In flow data this usually shows up as one source opening many short connections to many different destination ports or hosts, most of them carrying almost no payload."
+     }
+    ]
+   },
+   "result_sha256": "67628668cfdc7818dc5c9e1656cc6be14c371a8550bb501823b5e77063764f53",
+   "evidence_ids": [
+    "c6.E1"
+   ]
+  },
+  {
+   "call_id": "c7",
+   "investigation_id": "9da6721eb221",
+   "tool": "explain_prediction",
+   "args": {
+    "row_id": 173336,
+    "target_class": "bruteforce",
+    "top_k": 1
+   },
+   "status": "success",
+   "ok": true,
+   "executed": true,
+   "cached": false,
+   "cached_from": null,
+   "started_at": "2026-12-22T19:11:10.677+00:00",
+   "ended_at": "2026-12-22T19:11:11.001+00:00",
+   "duration_s": 0.3244,
    "error_type": null,
    "error": null,
    "result": {
@@ -596,54 +566,12 @@
       "value": 30182,
       "contribution": -0.027318,
       "effect": "opposes"
-     },
-     {
-      "feature": "duration",
-      "value": 160.779727,
-      "contribution": -0.023132,
-      "effect": "opposes"
-     },
-     {
-      "feature": "http_trans_depth",
-      "value": 0,
-      "contribution": 0.020151,
-      "effect": "supports"
-     },
-     {
-      "feature": "dst_ip_bytes",
-      "value": 4832,
-      "contribution": 0.018998,
-      "effect": "supports"
-     },
-     {
-      "feature": "dst_port",
-      "value": 443,
-      "contribution": -0.017846,
-      "effect": "opposes"
-     },
-     {
-      "feature": "service",
-      "value": "nan",
-      "contribution": 0.016627,
-      "effect": "supports"
-     },
-     {
-      "feature": "dst_bytes",
-      "value": 1335.0,
-      "contribution": 0.015543,
-      "effect": "supports"
-     },
-     {
-      "feature": "conn_state",
-      "value": "OTH",
-      "contribution": -0.012737,
-      "effect": "opposes"
      }
     ]
    },
-   "result_sha256": "bc5cea8cd559d50b30d05112ae5253aa407257f73f36ba0f34be48a1e5ac3556",
+   "result_sha256": "d1227986b16a6716586ee556b8b928615b6461503e430d8102abb3d17cf73494",
    "evidence_ids": [
-    "c5.E1"
+    "c7.E1"
    ]
   }
  ],
@@ -657,80 +585,64 @@
    "summary": "detector rf-1c0c033097 predicted benign (score 0.39, margin 0.14 over bruteforce, low_confidence=True)"
   },
   {
-   "evidence_id": "c2.E1",
-   "call_id": "c2",
+   "evidence_id": "c3.E1",
+   "call_id": "c3",
    "tool": "inspect_traffic",
    "kind": "record",
    "path": "/record_id",
    "summary": "flow record row_id=173336 uid=Cl2Szr3kE5AlHKWXy3"
   },
   {
-   "evidence_id": "c2.E2",
-   "call_id": "c2",
+   "evidence_id": "c3.E2",
+   "call_id": "c3",
    "tool": "inspect_traffic",
    "kind": "categorical_values",
    "path": "/categorical_values",
    "summary": "observed proto=tcp, service=None, conn_state=OTH, history=^dtDTTa"
   },
   {
-   "evidence_id": "c2.E3",
-   "call_id": "c2",
+   "evidence_id": "c3.E3",
+   "call_id": "c3",
    "tool": "inspect_traffic",
    "kind": "benign_comparison",
    "path": "",
-   "summary": "0 of 16 numeric features outside the benign p01-p99 range; most deviating: duration (z=0.9), is_file_transfered (z=-0.9), is_GET_mthd (z=-0.9)"
+   "summary": "0 of 16 numeric features outside the benign p01-p99 range; most deviating: duration (z=0.9)"
   },
   {
-   "evidence_id": "c2.E4",
-   "call_id": "c2",
+   "evidence_id": "c3.E4",
+   "call_id": "c3",
    "tool": "inspect_traffic",
    "kind": "source_context",
    "path": "/context_same_src_ip",
    "summary": "18674 pool flows from the same src_ip, 5057 distinct dst ports"
   },
   {
-   "evidence_id": "c3.E1",
-   "call_id": "c3",
+   "evidence_id": "c4.E1",
+   "call_id": "c4",
    "tool": "explain_prediction",
    "kind": "explanation",
    "path": "",
-   "summary": "SHAP for class probe (score 0.21); top: conn_state (+0.039), dst_port (-0.019), src_ip_bytes (-0.017)"
+   "summary": "SHAP for class probe (score 0.21); top: conn_state (+0.039)"
   },
   {
-   "evidence_id": "c4.E1",
-   "call_id": "c4",
+   "evidence_id": "c6.E1",
+   "call_id": "c6",
    "tool": "retrieve_security_knowledge",
    "kind": "passage",
    "path": "/passages/0",
    "summary": "K01: MITRE ATT&CK T1046: Network Service Discovery"
   },
   {
-   "evidence_id": "c4.E2",
-   "call_id": "c4",
-   "tool": "retrieve_security_knowledge",
-   "kind": "passage",
-   "path": "/passages/1",
-   "summary": "K02: MITRE ATT&CK T1595: Active Scanning"
-  },
-  {
-   "evidence_id": "c4.E3",
-   "call_id": "c4",
-   "tool": "retrieve_security_knowledge",
-   "kind": "passage",
-   "path": "/passages/2",
-   "summary": "K16: NetsLab 5G O-RAN Intrusion Detection Dataset (Kaggle)"
-  },
-  {
-   "evidence_id": "c5.E1",
-   "call_id": "c5",
+   "evidence_id": "c7.E1",
+   "call_id": "c7",
    "tool": "explain_prediction",
    "kind": "explanation",
    "path": "",
-   "summary": "SHAP for class bruteforce (score 0.25); top: src_port (-0.027), duration (-0.023), http_trans_depth (+0.020)"
+   "summary": "SHAP for class bruteforce (score 0.25); top: src_port (-0.027)"
   }
  ],
  "result": {
-  "investigation_id": "5b248c143c33",
+  "investigation_id": "9da6721eb221",
   "case_id": "per_class-10",
   "row_id": 173336,
   "scenario": "per_class",
@@ -741,62 +653,57 @@
   "assessment": {
    "verdict": "probe",
    "confidence": "medium",
-   "summary": "The individual flow (row_id=173336) has features within the benign p01-p99 range and the detector predicted benign, but with low confidence. However, the same source IP (172.31.0.134) shows 18674 pool flows to 5057 distinct destination ports with 42.9% REJ connections, matching MITRE T1046/T1595 port-scanning reconnaissance. The flow-level benign appearance is consistent with a single probe connection within a larger scan campaign.",
+   "summary": "The individual flow is benign-like (0/16 features outside benign range) and the detector predicted benign with low confidence. However, the same source IP (172.31.0.134) shows 18674 flows to 5057 distinct destination ports with mostly REJ/short connections, matching MITRE T1046 network service discovery (port scanning). This is a probe activity.",
    "evidence": [
     {
      "evidence_id": "c1.E1",
      "call_id": "c1",
-     "finding": "Detector rf-1c0c033097 predicted benign (score 0.39, margin 0.14 over bruteforce, low_confidence=True)."
+     "finding": "Detector predicted benign (score 0.39, margin 0.14 over bruteforce, low_confidence=True)"
     },
     {
-     "evidence_id": "c2.E3",
-     "call_id": "c2",
-     "finding": "0 of 16 numeric features outside the benign p01-p99 range; most deviating feature duration z=0.9."
+     "evidence_id": "c3.E3",
+     "call_id": "c3",
+     "finding": "0 of 16 numeric features outside benign p01-p99 range; most deviating duration z=0.9"
     },
     {
-     "evidence_id": "c2.E4",
-     "call_id": "c2",
-     "finding": "18674 pool flows from the same src_ip, 5057 distinct dst ports, conn_state REJ share 0.429."
+     "evidence_id": "c3.E4",
+     "call_id": "c3",
+     "finding": "18674 pool flows from same src_ip, 5057 distinct dst ports, conn_state REJ 0.429/SF 0.272, median_duration 0.000321"
+    },
+    {
+     "evidence_id": "c6.E1",
+     "call_id": "c6",
+     "finding": "MITRE T1046: scanning shows one source opening many short connections to many different destination ports, most carrying almost no payload"
     },
     {
      "evidence_id": "c4.E1",
      "call_id": "c4",
-     "finding": "MITRE T1046: scanning shows one source opening many short connections to many different destination ports, most carrying almost no payload."
-    },
-    {
-     "evidence_id": "c4.E2",
-     "call_id": "c4",
-     "finding": "MITRE T1595: active scanning sends probes to victim infrastructure to gather information before an attack."
-    },
-    {
-     "evidence_id": "c3.E1",
-     "call_id": "c3",
-     "finding": "SHAP for probe class (score 0.21): conn_state OTH supports (+0.039), dst_port 443 opposes (-0.019)."
+     "finding": "SHAP for probe class: conn_state=OTH supports probe (+0.039)"
     }
    ],
    "conflicts": [
-    "Detector predicted benign (low confidence) while source-IP aggregate statistics strongly indicate a port-scanning campaign (probe)."
+    "Detector predicted benign (low confidence) while source-IP aggregate context indicates scanning/probe behavior"
    ],
    "limitations": [
-    "The detector operates on single-flow features and cannot see cross-flow source-IP behavior; its low_confidence flag reflects this.",
-    "The 18674-flow count is a lower bound from the evaluation pool sample, not the full capture."
+    "Detector trained on limited attack variants; single-flow features are benign-like so classification relies on same-source aggregate context",
+    "Pool counts are lower bounds from a sample"
    ],
-   "recommended_action": "Treat source IP 172.31.0.134 as a likely scanner; correlate all its flows, block or rate-limit at the edge, and enrich with full-capture port-sweep statistics before final disposition."
+   "recommended_action": "Treat source IP 172.31.0.134 as a scanning host; apply rate-limiting/blocking and correlate with other flows from this source to confirm the probe campaign."
   },
   "metrics": {
-   "llm_calls": 6,
+   "llm_calls": 8,
    "tool_calls": 5,
    "tool_failures": 0,
    "cache_hits": 0,
-   "invalid_actions": 0,
+   "invalid_actions": 2,
    "final_rejections": 0,
-   "prompt_tokens": 15893,
-   "completion_tokens": 1048,
-   "llm_seconds": 184.817,
-   "tool_seconds": 0.7524,
-   "wait_seconds": 179.317,
-   "wall_seconds": 185.571,
-   "total_tokens": 16941
+   "prompt_tokens": 17021,
+   "completion_tokens": 1034,
+   "llm_seconds": 185.184,
+   "tool_seconds": 0.8319,
+   "wait_seconds": 178.57,
+   "wall_seconds": 186.022,
+   "total_tokens": 18055
   }
  }
 }

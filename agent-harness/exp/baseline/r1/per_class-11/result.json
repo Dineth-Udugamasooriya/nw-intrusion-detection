@@ -1,5 +1,5 @@
 {
- "investigation_id": "9f34b14b3d5b",
+ "investigation_id": "f7fbe8a93e13",
  "case_id": "per_class-11",
  "row_id": 156290,
  "scenario": "per_class",
@@ -60,10 +60,10 @@
   "final_rejections": 0,
   "prompt_tokens": 11534,
   "completion_tokens": 930,
-  "llm_seconds": 128.919,
-  "tool_seconds": 0.6624,
-  "wait_seconds": 118.623,
-  "wall_seconds": 129.586,
+  "llm_seconds": 124.392,
+  "tool_seconds": 0.5537,
+  "wait_seconds": 119.265,
+  "wall_seconds": 124.95,
   "total_tokens": 12464
  },
  "trace_path": "exp/baseline/r1/per_class-11/traces/per_class-11.json",
@@ -73,21 +73,21 @@
  "correct": false,
  "energy": {
   "setup": {
-   "duration_s": 0.921,
-   "energy_j": 11.1867,
-   "cpu_energy_j": 2.189,
-   "ram_energy_j": 8.9977,
-   "mean_cpu_power_w": 2.3773,
-   "mean_ram_power_w": 9.772,
+   "duration_s": 0.386,
+   "energy_j": 5.2197,
+   "cpu_energy_j": 1.4084,
+   "ram_energy_j": 3.8114,
+   "mean_cpu_power_w": 3.6509,
+   "mean_ram_power_w": 9.88,
    "gpu_energy_reported_j": 0.0
   },
   "investigation": {
-   "duration_s": 129.641,
-   "energy_j": 1305.5978,
-   "cpu_energy_j": 9.4456,
-   "ram_energy_j": 1296.1522,
-   "mean_cpu_power_w": 0.0729,
-   "mean_ram_power_w": 9.998,
+   "duration_s": 124.971,
+   "energy_j": 1258.1591,
+   "cpu_energy_j": 8.5863,
+   "ram_energy_j": 1249.5728,
+   "mean_cpu_power_w": 0.0687,
+   "mean_ram_power_w": 9.999,
    "gpu_energy_reported_j": 0.0
   },
   "method": {
@@ -117,15 +117,15 @@
  },
  "resources": {
   "setup": {
-   "cpu_time_s": 0.539,
-   "peak_rss_mb": 699.2,
-   "rss_start_mb": 254.3,
+   "cpu_time_s": 0.35,
+   "peak_rss_mb": 704.6,
+   "rss_start_mb": 255.4,
    "peak_is": "phase peak"
   },
   "investigation": {
-   "cpu_time_s": 2.389,
-   "peak_rss_mb": 853.6,
-   "rss_start_mb": 689.0,
+   "cpu_time_s": 2.18,
+   "peak_rss_mb": 861.0,
+   "rss_start_mb": 693.5,
    "peak_is": "phase peak"
   },
   "method": {

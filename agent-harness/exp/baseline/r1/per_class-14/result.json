@@ -1,67 +1,78 @@
 {
- "investigation_id": "7ea75416a772",
+ "investigation_id": "f6639592f071",
  "case_id": "per_class-14",
- "row_id": 73161,
+ "row_id": 57543,
  "scenario": "per_class",
  "status": "completed",
  "incomplete_reason": null,
  "missing_required_tools": [],
  "generated_by": "agent",
  "assessment": {
-  "verdict": "bruteforce",
+  "verdict": "benign",
   "confidence": "high",
-  "summary": "Flow 73161 is one of 303 similar short-lived TCP sessions from src_ip 172.31.0.136 to only 2 destination ports (incl. 8080), with median duration 0.000363s and small payloads (src 290B, dst 127B), 98.7% clean-closed (SF). This matches MITRE T1110 brute-force signature of many similar short sessions to the same service port. Detector agrees (bruteforce 0.81, margin 0.63).",
+  "summary": "Flow 57543 is a short, completed TCP/HTTP connection (conn_state=SF) to port 8080. Detector predicts benign (0.69, margin 0.44, not low-confidence). All 16 numeric features are within the benign p01-p99 range, and the same source IP shows 303 similar flows to only 2 dst ports, consistent with normal client traffic. SHAP supports benign; the runner-up bruteforce is weak (0.25) and opposed by key features.",
   "evidence": [
    {
     "evidence_id": "c1.E1",
     "call_id": "c1",
-    "finding": "Detector rf-1c0c033097 predicted bruteforce with score 0.81, margin 0.63 over benign, low_confidence=False."
-   },
-   {
-    "evidence_id": "c2.E4",
-    "call_id": "c2",
-    "finding": "303 pool flows from the same src_ip, only 2 distinct dst ports, 98.7% SF conn_state, median duration 0.000363s, median src_bytes 290, median dst_bytes 127."
+    "finding": "Detector rf-1c0c033097 predicted benign with score 0.69, margin 0.44 over bruteforce, low_confidence=False."
    },
    {
     "evidence_id": "c2.E3",
     "call_id": "c2",
-    "finding": "0 of 16 numeric features outside benign p01-p99 range; most deviating dst_port z=1.7 (value 8080)."
+    "finding": "0 of 16 numeric features outside the benign p01-p99 range; most deviating dst_port z=1.7 (8080, within p99 21114)."
+   },
+   {
+    "evidence_id": "c2.E2",
+    "call_id": "c2",
+    "finding": "proto=tcp, conn_state=SF (completed handshake), history=ShADTadtTFf (HTTP-like)."
+   },
+   {
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "303 pool flows from same src_ip to only 2 distinct dst ports, 98.7% SF, consistent with normal client behavior."
    },
    {
     "evidence_id": "c3.E1",
     "call_id": "c3",
-    "finding": "SHAP for bruteforce: top supporting features dst_bytes (+0.106), dst_pkts (+0.090), src_bytes (+0.077), conn_state SF (+0.073), short duration (+0.041)."
+    "finding": "SHAP for benign: duration, conn_state, dst_bytes all positively support the benign class."
    },
    {
-    "evidence_id": "c6.E1",
-    "call_id": "c6",
-    "finding": "MITRE ATT&CK T1110: brute force network evidence is a large number of similar short-lived sessions from the same source to the same authentication service port."
+    "evidence_id": "c4.E1",
+    "call_id": "c4",
+    "finding": "SHAP for bruteforce score only 0.25; duration, src_port, dst_port oppose it."
+   },
+   {
+    "evidence_id": "c5.E1",
+    "call_id": "c5",
+    "finding": "Slowloris guidance describes long-lasting few-byte flows, opposite of this short completed flow."
+   },
+   {
+    "evidence_id": "c5.E3",
+    "call_id": "c5",
+    "finding": "SYN flood guidance describes many never-completed connections; this flow completed (SF)."
    }
   ],
-  "conflicts": [
-   "Individual flow features are all within benign p01-p99 range (c2.E3), so the flow alone looks benign; the intrusion signal comes from the aggregate same-source pattern (c2.E4)."
-  ],
+  "conflicts": [],
   "limitations": [
-   "Aggregate stats are from an evaluation-pool sample (lower bounds); true campaign size may be larger.",
-   "dst_port 8080 is not a classic SSH/FTP auth port, so the targeted service is inferred rather than confirmed.",
-   "Detector was trained on a limited set of attack variants."
+   "Detector trained on limited attack variants; same-source context is a pool sample (lower-bound counts)."
   ],
-  "recommended_action": "Block or rate-limit src_ip 172.31.0.136 toward dst 172.31.0.130:8080, enable account lockout / MFA on the service, and review the full 303-flow campaign for credential-guessing patterns."
+  "recommended_action": "No action required; clear the alert. Optionally monitor the source IP 172.31.0.136 for any future deviation from its established 2-port pattern."
  },
  "metrics": {
-  "llm_calls": 7,
-  "tool_calls": 6,
+  "llm_calls": 6,
+  "tool_calls": 5,
   "tool_failures": 0,
   "cache_hits": 0,
   "invalid_actions": 0,
   "final_rejections": 0,
-  "prompt_tokens": 20470,
-  "completion_tokens": 1391,
-  "llm_seconds": 245.543,
-  "tool_seconds": 0.9725,
-  "wait_seconds": 239.27,
-  "wall_seconds": 246.52,
-  "total_tokens": 21861
+  "prompt_tokens": 15466,
+  "completion_tokens": 1020,
+  "llm_seconds": 184.275,
+  "tool_seconds": 0.8684,
+  "wait_seconds": 178.921,
+  "wall_seconds": 185.149,
+  "total_tokens": 16486
  },
  "trace_path": "exp/baseline/r1/per_class-14/traces/per_class-14.json",
  "trace_valid": true,
@@ -70,21 +81,21 @@
  "correct": false,
  "energy": {
   "setup": {
-   "duration_s": 0.401,
-   "energy_j": 5.5252,
-   "cpu_energy_j": 1.5648,
-   "ram_energy_j": 3.9604,
-   "mean_cpu_power_w": 3.8996,
-   "mean_ram_power_w": 9.87,
+   "duration_s": 0.358,
+   "energy_j": 4.913,
+   "cpu_energy_j": 1.3695,
+   "ram_energy_j": 3.5435,
+   "mean_cpu_power_w": 3.8285,
+   "mean_ram_power_w": 9.906,
    "gpu_energy_reported_j": 0.0
   },
   "investigation": {
-   "duration_s": 246.553,
-   "energy_j": 2481.052,
-   "cpu_energy_j": 15.7808,
-   "ram_energy_j": 2465.2712,
-   "mean_cpu_power_w": 0.064,
-   "mean_ram_power_w": 9.999,
+   "duration_s": 185.161,
+   "energy_j": 1864.3256,
+   "cpu_energy_j": 12.7604,
+   "ram_energy_j": 1851.5652,
+   "mean_cpu_power_w": 0.0689,
+   "mean_ram_power_w": 10.0,
    "gpu_energy_reported_j": 0.0
   },
   "method": {
@@ -114,15 +125,15 @@
  },
  "resources": {
   "setup": {
-   "cpu_time_s": 0.389,
-   "peak_rss_mb": 702.7,
-   "rss_start_mb": 257.6,
+   "cpu_time_s": 0.348,
+   "peak_rss_mb": 702.5,
+   "rss_start_mb": 255.4,
    "peak_is": "phase peak"
   },
   "investigation": {
-   "cpu_time_s": 4.012,
-   "peak_rss_mb": 852.9,
-   "rss_start_mb": 692.3,
+   "cpu_time_s": 3.25,
+   "peak_rss_mb": 858.7,
+   "rss_start_mb": 691.0,
    "peak_is": "phase peak"
   },
   "method": {

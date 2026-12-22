@@ -100,14 +100,14 @@
  {
   "case_id": "per_class-14",
   "scenario": "per_class",
-  "row_id": 73161,
+  "row_id": 57543,
   "truth": "probe",
   "truth_subtype": "portscan_tcp"
  },
  {
   "case_id": "per_class-15",
   "scenario": "per_class",
-  "row_id": 67131,
+  "row_id": 83625,
   "truth": "probe",
   "truth_subtype": "os_fingerprinting"
  },

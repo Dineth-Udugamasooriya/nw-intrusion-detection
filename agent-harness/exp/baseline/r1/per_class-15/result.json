@@ -1,92 +1,89 @@
 {
- "investigation_id": "bc98f2f8940e",
+ "investigation_id": "3709c32781ee",
  "case_id": "per_class-15",
- "row_id": 67131,
+ "row_id": 83625,
  "scenario": "per_class",
  "status": "completed",
  "incomplete_reason": null,
  "missing_required_tools": [],
  "generated_by": "agent",
  "assessment": {
-  "verdict": "benign",
+  "verdict": "probe",
   "confidence": "medium",
-  "summary": "The flow is a single short UDP DNS query (port 53, conn_state SF, history Dd, 1 src pkt / 1 dst pkt, ~2.3ms). All 16 numeric features fall within the benign p01-p99 range. The detector's bruteforce call is low-confidence (0.49 vs benign 0.45, margin 0.03) and driven by generic byte counts, not a real brute-force signature. Dataset brute force is SSH/FTP, not DNS.",
+  "summary": "The flow itself is a short UDP flow (proto=udp, conn_state=SF, history=Dd, dst_port=3478) with all 16 numeric features inside the benign p01-p99 range, so the detector called it benign (score 0.54, low_confidence=True). However, the same source IP (172.16.0.2) has 11624 pool flows to 5131 distinct destination ports and 495 distinct dst IPs, a classic network-service-discovery / port-scan signature matching MITRE ATT&CK T1046. This aggregate behavior indicates the flow is part of a probe/scan campaign.",
   "evidence": [
    {
     "evidence_id": "c1.E1",
     "call_id": "c1",
-    "finding": "Detector predicted bruteforce score 0.49, margin only 0.03 over benign (0.45), low_confidence=True."
+    "finding": "Detector rf-1c0c033097 predicted benign (score 0.54, margin 0.27 over bruteforce, low_confidence=True)."
    },
    {
     "evidence_id": "c2.E2",
     "call_id": "c2",
-    "finding": "Observed proto=udp, service=dns, conn_state=SF, history=Dd."
+    "finding": "Observed proto=udp, service=None, conn_state=SF, history=Dd."
    },
    {
     "evidence_id": "c2.E3",
     "call_id": "c2",
-    "finding": "0 of 16 numeric features outside the benign p01-p99 range; largest deviation ip_proto z=1.3."
+    "finding": "0 of 16 numeric features outside the benign p01-p99 range; most deviating ip_proto z=1.3."
    },
    {
-    "evidence_id": "c3.E1",
-    "call_id": "c3",
-    "finding": "Top SHAP drivers for bruteforce are generic dst_bytes/conn_state/src_bytes, with dst_port=53 opposing the class."
+    "evidence_id": "c2.E4",
+    "call_id": "c2",
+    "finding": "11624 pool flows from the same src_ip, 5131 distinct dst ports, 495 distinct dst IPs."
    },
    {
     "evidence_id": "c4.E1",
     "call_id": "c4",
-    "finding": "Zeek: SF = normal establishment and termination; consistent with a normal DNS query/response."
-   },
-   {
-    "evidence_id": "c4.E2",
-    "call_id": "c4",
-    "finding": "Dataset brute force category is SSH/FTP, not DNS, so a DNS flow is not a typical brute-force signature."
+    "finding": "MITRE ATT&CK T1046: one source opening many short connections to many different destination ports/hosts with almost no payload indicates network service discovery."
    }
   ],
   "conflicts": [
-   "Detector predicted bruteforce but traffic statistics and guidance indicate a normal DNS query; conflict resolved in favor of benign given low detector confidence."
+   "Detector predicted benign (low confidence) while the same-source-IP aggregate (5131 distinct dst ports) strongly indicates a port-scan/probe; the per-flow features are within benign range but the campaign-level behavior is not."
   ],
   "limitations": [
-   "Detector is low-confidence and trained on limited attack variants; same-source-IP context shows 3668 flows but is only a sample lower bound."
+   "Detector was trained on limited attack variants and returned low_confidence=True, so its benign call is unreliable here.",
+   "The 11624/5131 counts are lower bounds from an evaluation-pool sample, not the full traffic volume.",
+   "The single flow's own features do not deviate from benign, so attribution to the scan relies on source-IP context."
   ],
-  "recommended_action": "No action required; treat as false positive. Optionally lower alert priority for single-packet UDP DNS SF flows and review detector threshold for low-margin predictions."
+  "recommended_action": "Treat source IP 172.16.0.2 as a likely scanning host: correlate its full flow history, rate-limit or block its outbound connections, and review other flows in the same campaign. Re-run the detector with source-IP aggregate features to improve probe detection."
  },
  "metrics": {
-  "llm_calls": 5,
-  "tool_calls": 4,
+  "llm_calls": 6,
+  "tool_calls": 5,
   "tool_failures": 0,
   "cache_hits": 0,
   "invalid_actions": 0,
   "final_rejections": 0,
-  "prompt_tokens": 11572,
-  "completion_tokens": 811,
-  "llm_seconds": 123.877,
-  "tool_seconds": 0.5099,
-  "wait_seconds": 119.432,
-  "wall_seconds": 124.391,
-  "total_tokens": 12383
+  "prompt_tokens": 15723,
+  "completion_tokens": 1123,
+  "llm_seconds": 184.488,
+  "tool_seconds": 0.8527,
+  "wait_seconds": 179.056,
+  "wall_seconds": 185.347,
+  "total_tokens": 16846
  },
  "trace_path": "exp/baseline/r1/per_class-15/traces/per_class-15.json",
  "trace_valid": true,
  "trace_failed_checks": [],
  "truth": "probe",
- "correct": false,
+ "correct": true,
  "energy": {
   "setup": {
-   "duration_s": 0.365,
-   "energy_j": 5.0039,
-   "cpu_energy_j": 1.4085,
-   "ram_energy_j": 3.5954,
-   "mean_cpu_power_w": 3.8636,
-   "mean_ram_power_w": 9.862,
+   "duration_s": 0.363,
+   "energy_j": 5.0438,
+   "cpu_energy_j": 1.4087,
+   "ram_energy_j": 3.635,
+   "mean_cpu_power_w": 3.8785,
+   "mean_ram_power_w": 10.008,
    "gpu_energy_reported_j": 0.0
   },
   "investigation": {
-   "duration_s": 124.403,
-   "energy_j": 1252.4174,
-   "cpu_energy_j": 8.4375,
-   "ram_energy_j": 1243.98,
-   "mean_cpu_power_w": 0.0678,
+   "duration_s": 185.359,
+   "energy_j": 1866.242,
+   "cpu_energy_j": 12.7006,
+   "ram_energy_j": 1853.5415,
+   "mean_cpu_power_w": 0.0685,
    "mean_ram_power_w": 10.0,
    "gpu_energy_reported_j": 0.0
   },
@@ -117,15 +114,15 @@
  },
  "resources": {
   "setup": {
-   "cpu_time_s": 0.356,
-   "peak_rss_mb": 703.7,
-   "rss_start_mb": 257.1,
+   "cpu_time_s": 0.354,
+   "peak_rss_mb": 702.0,
+   "rss_start_mb": 255.6,
    "peak_is": "phase peak"
   },
   "investigation": {
-   "cpu_time_s": 2.145,
-   "peak_rss_mb": 858.3,
-   "rss_start_mb": 692.7,
+   "cpu_time_s": 3.235,
+   "peak_rss_mb": 859.2,
+   "rss_start_mb": 691.2,
    "peak_is": "phase peak"
   },
   "method": {

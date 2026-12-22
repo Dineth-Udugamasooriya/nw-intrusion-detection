@@ -1,5 +1,5 @@
 {
- "investigation_id": "c84c167e0b36",
+ "investigation_id": "ad292afe60fc",
  "case_id": "per_class-9",
  "row_id": 217443,
  "scenario": "per_class",
@@ -9,57 +9,65 @@
  "generated_by": "agent",
  "assessment": {
   "verdict": "probe",
-  "confidence": "high",
-  "summary": "The flow is a single TCP SYN to dst_port 80 that was rejected (conn_state=REJ, history=Sr, duration 8e-05s, zero payload bytes). The source IP 192.168.0.1 has 12793 pool flows to 4794 distinct destination ports, a classic network service discovery / port-scan signature (MITRE T1046). This matches a probe, not a DoS flood.",
+  "confidence": "medium",
+  "summary": "The flow is a single TCP SYN (history=Sr) that was rejected (conn_state=REJ) with no payload. The source IP 192.168.0.1 generated 12793 pool flows to 4794 distinct destination ports with 65.5% REJ and median 0 bytes - the signature of a network service discovery / port scan (MITRE T1046), i.e. a probe. The detector's 'dos' call is driven only by dst_port=80 and conflicts with this aggregate reconnaissance behavior.",
   "evidence": [
    {
-    "evidence_id": "c2.E2",
-    "call_id": "c2",
-    "finding": "observed proto=tcp, conn_state=REJ, history=Sr (single SYN, rejected)"
+    "evidence_id": "c1.E1",
+    "call_id": "c1",
+    "finding": "Detector rf-1c0c033097 predicted dos with score 0.98, margin 0.97 over probe, low_confidence=False."
    },
    {
-    "evidence_id": "c2.E4",
-    "call_id": "c2",
-    "finding": "12793 pool flows from same src_ip across 4794 distinct dst ports, 65.5% REJ, median 0 bytes \u2014 scanning pattern"
+    "evidence_id": "c3.E2",
+    "call_id": "c3",
+    "finding": "Observed proto=tcp, service=None, conn_state=REJ, history=Sr (single SYN, rejected)."
    },
    {
-    "evidence_id": "c5.E1",
-    "call_id": "c5",
-    "finding": "Nmap SYN scan: sends SYN per port without completing handshake; rejected/closed ports dominate scan traffic"
+    "evidence_id": "c3.E4",
+    "call_id": "c3",
+    "finding": "Same src_ip has 12793 pool flows to 4794 distinct dst ports, 65.5% REJ, median src/dst bytes 0, median 1 pkt."
    },
    {
-    "evidence_id": "c6.E3",
-    "call_id": "c6",
-    "finding": "MITRE T1046: one source opening many short connections to many dst ports with almost no payload = network service discovery"
+    "evidence_id": "c4.E1",
+    "call_id": "c4",
+    "finding": "SHAP for dos: top feature dst_port=80 (+0.319) is the sole driver of the dos score."
    },
    {
-    "evidence_id": "c6.E1",
-    "call_id": "c6",
-    "finding": "MITRE T1498 DoS requires very large numbers of packets/flood, which is absent here (zero payload, single packet)"
+    "evidence_id": "c7.E1",
+    "call_id": "c7",
+    "finding": "MITRE T1046: one source opening many short connections to many dst ports/hosts with almost no payload = network service discovery (probe)."
+   },
+   {
+    "evidence_id": "c8.E1",
+    "call_id": "c8",
+    "finding": "MITRE T1498 DoS: flood a target with very large numbers of packets - not observed here (median 0 bytes, 1 pkt)."
    }
   ],
   "conflicts": [
-   "Detector predicted dos (score 0.98, margin 0.97, low_confidence=False) driven by dst_port=80, REJ, zero bytes (c1.E1, c4.E1), but traffic statistics and security guidance indicate a probe/scan, not a DoS flood."
+   "Detector predicts dos (0.98) but aggregate source behavior (4794 dst ports, 65.5% REJ, no payload) matches probe/port-scan per MITRE T1046, not a DoS flood per T1498.",
+   "The dos prediction rests on a single feature (dst_port=80) which is weak evidence for a flood."
   ],
   "limitations": [
-   "Detector was trained on limited attack variants and may misclassify a single rejected SYN as dos; only a sample of same-source flows is available (counts are lower bounds)."
+   "Detector was trained on limited attack variants and may misclassify a port scan as dos when the scanned port is a common service port.",
+   "Source-IP aggregate stats are lower bounds from a pool sample.",
+   "Only the most-deviating single numeric feature was returned; full feature distribution not examined."
   ],
-  "recommended_action": "Treat as a port-scan/probe from 192.168.0.1; correlate with other flows from this source to confirm scanning campaign, and consider rate-limiting or blocking the source. Re-tune the detector to distinguish single rejected SYNs (probe) from high-volume floods (dos)."
+  "recommended_action": "Treat as a probe/reconnaissance (port scan) from 192.168.0.1; correlate with other flows from this source, block or rate-limit the scanning source, and review the detector's dos-vs-probe boundary for common service ports."
  },
  "metrics": {
-  "llm_calls": 7,
+  "llm_calls": 9,
   "tool_calls": 6,
   "tool_failures": 0,
   "cache_hits": 0,
-  "invalid_actions": 0,
+  "invalid_actions": 2,
   "final_rejections": 0,
-  "prompt_tokens": 20329,
-  "completion_tokens": 1100,
-  "llm_seconds": 245.647,
-  "tool_seconds": 0.8301,
-  "wait_seconds": 239.403,
-  "wall_seconds": 246.479,
-  "total_tokens": 21429
+  "prompt_tokens": 20609,
+  "completion_tokens": 1490,
+  "llm_seconds": 250.34,
+  "tool_seconds": 0.809,
+  "wait_seconds": 238.286,
+  "wall_seconds": 251.157,
+  "total_tokens": 22099
  },
  "trace_path": "../agent-harness/exp/compact/r1/per_class-9/traces/per_class-9.json",
  "trace_valid": true,
@@ -68,21 +76,21 @@
  "correct": false,
  "energy": {
   "setup": {
-   "duration_s": 0.423,
-   "energy_j": 5.7645,
-   "cpu_energy_j": 1.6424,
-   "ram_energy_j": 4.1221,
-   "mean_cpu_power_w": 3.8854,
-   "mean_ram_power_w": 9.751,
+   "duration_s": 0.399,
+   "energy_j": 5.577,
+   "cpu_energy_j": 1.5647,
+   "ram_energy_j": 4.0123,
+   "mean_cpu_power_w": 3.9228,
+   "mean_ram_power_w": 10.059,
    "gpu_energy_reported_j": 0.0
   },
   "investigation": {
-   "duration_s": 246.492,
-   "energy_j": 2474.2202,
-   "cpu_energy_j": 9.3745,
-   "ram_energy_j": 2464.8457,
-   "mean_cpu_power_w": 0.038,
-   "mean_ram_power_w": 10.0,
+   "duration_s": 251.189,
+   "energy_j": 2527.9476,
+   "cpu_energy_j": 16.3099,
+   "ram_energy_j": 2511.6377,
+   "mean_cpu_power_w": 0.0649,
+   "mean_ram_power_w": 9.999,
    "gpu_energy_reported_j": 0.0
   },
   "method": {
@@ -112,15 +120,15 @@
  },
  "resources": {
   "setup": {
-   "cpu_time_s": 0.408,
-   "peak_rss_mb": 702.5,
-   "rss_start_mb": 257.1,
+   "cpu_time_s": 0.389,
+   "peak_rss_mb": 701.5,
+   "rss_start_mb": 255.5,
    "peak_is": "phase peak"
   },
   "investigation": {
-   "cpu_time_s": 2.396,
-   "peak_rss_mb": 853.6,
-   "rss_start_mb": 692.9,
+   "cpu_time_s": 4.14,
+   "peak_rss_mb": 859.0,
+   "rss_start_mb": 691.1,
    "peak_is": "phase peak"
   },
   "method": {
