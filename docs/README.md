@@ -34,9 +34,11 @@ citation is recorded in a hashed trace that a separate program (`verify_trace.py
 
 ```
 nw-intrusion-detection/
-    README.md
+    README.md                         command reference
     requirements.txt
-    diagrams/                         figures used in this README
+    docs/
+        README.md                     this document
+        diagrams/                     figures used in this document
     netslabs/                         detector training
         download_data.py              downloads the dataset with kagglehub
         random_forrest_v1.py          trains the detector used in this project
@@ -91,7 +93,7 @@ the detector's behaviour, not the attack, so its output is treated only as evide
 ## 3. Intrusion detection model
 
 A multi-class Random Forest labels each flow as **benign**, **dos**, **probe** or **bruteforce** (the
-`attack_category` column). It is trained by [`netslabs/random_forrest_v1.py`](netslabs/random_forrest_v1.py).
+`attack_category` column). It is trained by [`netslabs/random_forrest_v1.py`](../netslabs/random_forrest_v1.py).
 
 ![Machine learning model pipeline](diagrams/fig1_ml_pipeline.png)
 
@@ -149,8 +151,8 @@ is still the one the agent uses; the holdout model is an evaluation only.
 The selected model has 100 trees, unlimited depth and `min_samples_leaf` = 1. Holding out `ftp` leaves `ssh` as the
 only bruteforce type in training.
 
-**Results** ([`artifacts_demo_holdout/metrics.json`](netslabs/artifacts_demo_holdout/metrics.json),
-[`predictions_test.csv`](netslabs/artifacts_demo_holdout/predictions_test.csv)):
+**Results** ([`artifacts_demo_holdout/metrics.json`](../netslabs/artifacts_demo_holdout/metrics.json),
+[`predictions_test.csv`](../netslabs/artifacts_demo_holdout/predictions_test.csv)):
 
 | Metric | Validation (seen types) | Test, seen types only | Test, all |
 |---|---|---|---|
@@ -187,7 +189,7 @@ agent's extra evidence (traffic statistics, same-source context and security gui
 
 ### 4.1 Tools
 
-The four tools are methods of one `Toolbox` class in [`agent_tools.py`](agent-harness/agent_tools.py). Each tool except
+The four tools are methods of one `Toolbox` class in [`agent_tools.py`](../agent-harness/agent_tools.py). Each tool except
 the retriever works on one flow of the evaluation pool (the test split), identified by its `row_id`. The tools run
 locally; their results are sent to the hosted LLM as part of the conversation. Ground-truth columns (`true_label`,
 `attack_type`, `attack_category`, `traffic_type`) are never given to the agent.
@@ -197,7 +199,7 @@ locally; their results are sent to the hosted LLM as part of the conversation. G
 | `run_intrusion_detector` | predicted class, per-class scores, margin to the runner-up, `low_confidence` flag (top score < 0.6 or margin < 0.2), model id | `row_id` |
 | `inspect_traffic` | the flow record, its categorical values, numeric features compared with the benign reference (z-score, outside benign p01–p99), and optional aggregate statistics of pool flows from the same `src_ip` | `row_id`, `include_context` = true, `top_k` = 8 (1–16) |
 | `explain_prediction` | local SHAP (TreeExplainer) contributions for a target class (default: the predicted class) | `row_id`, `target_class`, `top_k` = 8 (1–16) |
-| `retrieve_security_knowledge` | top passages from [`knowledge_passages.jsonl`](agent-harness/knowledge_passages.jsonl) by TF-IDF (1–2-gram) cosine similarity, each with `passage_id`, title and URL | `query` (≤ 200 chars), `k` = 3 (1–5) |
+| `retrieve_security_knowledge` | top passages from [`knowledge_passages.jsonl`](../agent-harness/knowledge_passages.jsonl) by TF-IDF (1–2-gram) cosine similarity, each with `passage_id`, title and URL | `query` (≤ 200 chars), `k` = 3 (1–5) |
 
 The knowledge base has 16 short passages written for this project, each summarising a public source: MITRE ATT&CK
 (T1046, T1595, T1110, T1498, T1499), the Nmap reference guide (SYN scan, UDP scan, OS detection), Zeek `conn.log`
@@ -234,7 +236,7 @@ The compact `agent_harness.py` and `run_investigation.py` only remove progress m
 
 ## 5. Investigation loop
 
-`Investigator.run()` in [`agent_harness.py`](agent-harness/agent_harness.py) drives one investigation. The model picks
+`Investigator.run()` in [`agent_harness.py`](../agent-harness/agent_harness.py) drives one investigation. The model picks
 the tool order, the arguments and any follow-up calls. The harness only validates, executes, enforces budgets and
 records.
 
@@ -299,7 +301,7 @@ agent's valid answer is kept, but the status is incomplete.
 
 ## 6. System prompt and how it is populated
 
-The prompt is `SYSTEM_TEMPLATE` in [`agent_harness.py`](agent-harness/agent_harness.py) (prompt version `v2`).
+The prompt is `SYSTEM_TEMPLATE` in [`agent_harness.py`](../agent-harness/agent_harness.py) (prompt version `v2`).
 `build_system_prompt(toolbox, budget)` fills in four placeholders once, when the `Investigator` is created:
 
 | Placeholder | Replaced with | Source |
@@ -415,7 +417,7 @@ Points to keep in mind when comparing runs:
 
 ### 9.1 Intrusion detection model
 
-Source: [`netslabs/artifacts_demo/metrics.json`](netslabs/artifacts_demo/metrics.json). Test macro-F1 0.904, accuracy
+Source: [`netslabs/artifacts_demo/metrics.json`](../netslabs/artifacts_demo/metrics.json). Test macro-F1 0.904, accuracy
 0.939. Validation and test differ by less than 0.002 on every metric, so model selection did not overfit the
 validation set.
 
@@ -451,76 +453,81 @@ On the attack-type holdout split, test macro-F1 falls to 0.524, entirely because
 
 ### 9.2 Agent: baseline vs compact
 
-Cases come from [`netslabs/artifacts_demo/cases.json`](netslabs/artifacts_demo/cases.json) (`make_cases.py --n 4`):
-four flows per class, the first two classified correctly by the detector and the last two wrongly. Click a verdict to
-open its trace. `per_class-2` and `per_class-3` (benign flows the detector labels bruteforce) were not run.
+Cases come from [`netslabs/artifacts_demo/cases.json`](../netslabs/artifacts_demo/cases.json). `make_cases.py --n 4
+--seed 0` picks four flows per class: the first two classified correctly by the detector and the last two wrongly.
+`per_class-14` and `per_class-15` were then replaced by hand with two other probe flows of the same sub-types
+(row_id 57543 and 83625) that the detector labels benign, so that each attack class has two flows the detector
+misses as benign. `per_class-2` and `per_class-3` (benign flows the detector labels bruteforce) were not run. Click a
+verdict to open its trace.
 
 | Case | True class (sub-type) | Detector | Baseline verdict | Compact verdict |
 |---|---|---|---|---|
-| per_class-0 | benign | benign | [benign (high)](agent-harness/exp/baseline/r1/per_class-0/traces/per_class-0.json) | [benign (high)](agent-harness/exp/compact/r1/per_class-0/traces/per_class-0.json) |
-| per_class-1 | benign | benign | [benign (high)](agent-harness/exp/baseline/r1/per_class-1/traces/per_class-1.json) | [benign (high)](agent-harness/exp/compact/r1/per_class-1/traces/per_class-1.json) |
-| per_class-4 | bruteforce (ftp) | bruteforce | [bruteforce (medium)](agent-harness/exp/baseline/r1/per_class-4/traces/per_class-4.json) | [insufficient_evidence (low)](agent-harness/exp/compact/r1/per_class-4/traces/per_class-4.json) ᵃ |
-| per_class-5 | bruteforce (ssh) | bruteforce | [insufficient_evidence (low)](agent-harness/exp/baseline/r1/per_class-5/traces/per_class-5.json) ᵃ | [insufficient_evidence (low)](agent-harness/exp/compact/r1/per_class-5/traces/per_class-5.json) ᵃ |
-| per_class-6 | bruteforce (ftp) | **benign** | [benign (high)](agent-harness/exp/baseline/r1/per_class-6/traces/per_class-6.json) | [benign (high)](agent-harness/exp/compact/r1/per_class-6/traces/per_class-6.json) |
-| per_class-7 | bruteforce (ssh) | **benign** | [probe (medium)](agent-harness/exp/baseline/r1/per_class-7/traces/per_class-7.json) | not run |
-| per_class-8 | dos (udp) | dos | [dos (high)](agent-harness/exp/baseline/r1/per_class-8/traces/per_class-8.json) | [dos (high)](agent-harness/exp/compact/r1/per_class-8/traces/per_class-8.json) ᵇ |
-| per_class-9 | dos (syn) | dos | [probe (high)](agent-harness/exp/baseline/r1/per_class-9/traces/per_class-9.json) | [probe (high)](agent-harness/exp/compact/r1/per_class-9/traces/per_class-9.json) ᵇ |
-| per_class-10 | dos (udp) | **benign** | [probe (medium)](agent-harness/exp/baseline/r1/per_class-10/traces/per_class-10.json) | [probe (medium)](agent-harness/exp/compact/r1/per_class-10/traces/per_class-10.json) ᵇ |
-| per_class-11 | dos (slowloris) | **benign** | [benign (medium)](agent-harness/exp/baseline/r1/per_class-11/traces/per_class-11.json) | not run ᶜ |
-| per_class-12 | probe (os_fingerprinting) | probe | [probe (high)](agent-harness/exp/baseline/r1/per_class-12/traces/per_class-12.json) | not run |
-| per_class-13 | probe (portscan_udp) | probe | [probe (high)](agent-harness/exp/baseline/r1/per_class-13/traces/per_class-13.json) | not run |
-| per_class-14 | probe (portscan_tcp) | **bruteforce** | [bruteforce (high)](agent-harness/exp/baseline/r1/per_class-14/traces/per_class-14.json) | not run |
-| per_class-15 | probe (os_fingerprinting) | **bruteforce** | [benign (medium)](agent-harness/exp/baseline/r1/per_class-15/traces/per_class-15.json) | not run |
+| per_class-0 | benign | benign | [benign (high)](../agent-harness/exp/baseline/r1/per_class-0/traces/per_class-0.json) | [benign (high)](../agent-harness/exp/compact/r1/per_class-0/traces/per_class-0.json) |
+| per_class-1 | benign | benign | [benign (high)](../agent-harness/exp/baseline/r1/per_class-1/traces/per_class-1.json) | [benign (high)](../agent-harness/exp/compact/r1/per_class-1/traces/per_class-1.json) |
+| per_class-4 | bruteforce (ftp) | bruteforce | [bruteforce (medium)](../agent-harness/exp/baseline/r1/per_class-4/traces/per_class-4.json) | [insufficient_evidence (low)](../agent-harness/exp/compact/r1/per_class-4/traces/per_class-4.json) ᵃ |
+| per_class-5 | bruteforce (ssh) | bruteforce | [insufficient_evidence (low)](../agent-harness/exp/baseline/r1/per_class-5/traces/per_class-5.json) ᵃ | [insufficient_evidence (low)](../agent-harness/exp/compact/r1/per_class-5/traces/per_class-5.json) ᵃ |
+| per_class-6 | bruteforce (ftp) | **benign** | [benign (high)](../agent-harness/exp/baseline/r1/per_class-6/traces/per_class-6.json) | [benign (high)](../agent-harness/exp/compact/r1/per_class-6/traces/per_class-6.json) |
+| per_class-7 | bruteforce (ssh) | **benign** | [probe (medium)](../agent-harness/exp/baseline/r1/per_class-7/traces/per_class-7.json) | [probe (medium)](../agent-harness/exp/compact/r1/per_class-7/traces/per_class-7.json) |
+| per_class-8 | dos (udp) | dos | [dos (high)](../agent-harness/exp/baseline/r1/per_class-8/traces/per_class-8.json) | [probe (medium)](../agent-harness/exp/compact/r1/per_class-8/traces/per_class-8.json) |
+| per_class-9 | dos (syn) | dos | [probe (high)](../agent-harness/exp/baseline/r1/per_class-9/traces/per_class-9.json) | [probe (medium)](../agent-harness/exp/compact/r1/per_class-9/traces/per_class-9.json) |
+| per_class-10 | dos (udp) | **benign** | [probe (medium)](../agent-harness/exp/baseline/r1/per_class-10/traces/per_class-10.json) | [probe (medium)](../agent-harness/exp/compact/r1/per_class-10/traces/per_class-10.json) |
+| per_class-11 | dos (slowloris) | **benign** | [benign (medium)](../agent-harness/exp/baseline/r1/per_class-11/traces/per_class-11.json) | not run ᵇ |
+| per_class-12 | probe (os_fingerprinting) | probe | [probe (high)](../agent-harness/exp/baseline/r1/per_class-12/traces/per_class-12.json) | not run |
+| per_class-13 | probe (portscan_udp) | probe | [probe (high)](../agent-harness/exp/baseline/r1/per_class-13/traces/per_class-13.json) | not run |
+| per_class-14 | probe (portscan_tcp) | **benign** | [benign (high)](../agent-harness/exp/baseline/r1/per_class-14/traces/per_class-14.json) | not run |
+| per_class-15 | probe (os_fingerprinting) | **benign** | [probe (medium)](../agent-harness/exp/baseline/r1/per_class-15/traces/per_class-15.json) | not run |
 
 ᵃ incomplete: `token_budget_exhausted`, harness fallback.
-ᵇ recorded under `exp/compact/` but run with the baseline `agent_tools.py` (code hash `217efa6c…` in the trace), so
-these are baseline-configuration repeats.
-ᶜ the recorded run failed with `llm_backend_error` before any LLM reply, so it is not a result.
-Cases 7 and 12–15 were not run with the compact configuration because of the hosted model's usage limits.
+ᵇ the recorded run failed with `llm_backend_error` before any LLM reply, so it is not a result.
+Cases 11–15 were not run with the compact configuration because of the hosted model's usage limits.
 
-**Discussion.** The baseline agent was run on the two benign flows and all twelve attack flows. Grouped by what the
-detector did:
+**Discussion: baseline.** The baseline agent was run on the two benign flows and all twelve attack flows. Grouped by
+what the detector did:
 
 | Detector outcome | Cases | Baseline agent |
 |---|---|---|
 | benign flow, labelled benign | per_class-0, 1 | both kept benign: no false alarm |
 | attack, correct class | per_class-4, 5, 8, 9, 12, 13 | class kept in 4, 8, 12, 13; per_class-9 moved to probe (still an alert); per_class-5 ended `insufficient_evidence` (token budget) |
-| attack, missed as benign | per_class-6, 7, 10, 11 | per_class-7 and 10 raised as attacks (both probe); per_class-6 and 11 kept benign |
-| attack, wrong attack class | per_class-14, 15 | per_class-14 kept bruteforce; per_class-15 changed to benign |
+| attack, missed as benign | per_class-6, 7, 10, 11, 14, 15 | per_class-7, 10 and 15 raised as attacks (all probe, correct for 15); per_class-6, 11 and 14 kept benign |
 
-The agent adds most value where the detector is weakest. It turned two of the four attacks the detector had missed as
-benign into alerts. The class it chose was not always right, but an alert prompts investigation, while a benign label
-lets the attack pass unnoticed. It also kept both benign flows benign and agreed with the detector's correct label in
-four of six cases.
+The agent adds most value where the detector is weakest. Of the six attacks the detector missed as benign, it raised
+three as alerts (per_class-7, 10 and 15), and named the correct class in per_class-15. The class was not always
+right, but an alert prompts investigation, while a benign label lets the attack pass unnoticed. It never turned a
+detector alert into benign, and it kept both benign flows benign.
 
-The agent also has clear weaknesses. It left two missed attacks as benign (per_class-6 and 11). It changed one
-detector alert to benign (per_class-15) and one correctly detected DoS flow to probe (per_class-9). Over the twelve
-attack flows, the agent raised an alert in eight, the same number as the detector, but for a different set of flows.
-It named the exact class in four, where the detector named it in six. On this small sample, the agent's value is
-the evidence-backed second opinion on uncertain or missed flows, not higher accuracy overall.
+Over the twelve attack flows, the agent raised an alert in eight, where the detector raised six. It named the exact
+class in five, where the detector named it in six. The agent still left three missed attacks as benign (per_class-6,
+11 and 14, two of them with high confidence). It also moved one correctly detected DoS flow to probe (per_class-9),
+and ran out of token budget on one bruteforce flow (per_class-5). On this small sample, the agent recovers alerts the
+detector misses, at the cost of some class accuracy.
 
-The compact configuration can be compared with the baseline on per_class-0, 1, 4, 5 and 6 only; its per_class-8, 9
-and 10 runs used the baseline tool settings (note ᵇ). On those five cases it matched the baseline on the two benign
-flows and on per_class-6, and was weaker on bruteforce, ending per_class-4 and per_class-5 as `insufficient_evidence`.
+**Discussion: compact.** Both configurations were run with their own code on per_class-0, 1 and 4–10. They agreed on
+seven of these nine cases, including the benign flows and the three missed attacks in this set (per_class-6 stayed benign;
+per_class-7 and 10 were raised as probe). The compact agent was weaker on the two flows the detector got right where
+the baseline also did: it ended per_class-4 as `insufficient_evidence` instead of bruteforce, and moved per_class-8
+from dos to probe. It named the exact class in none of the seven attack flows, against two for the baseline. This is
+consistent with the smaller tool results giving the agent less evidence to separate the attack classes.
 
-**Cost per investigation** (mean over per_class-0, 1, 4, 5 and 6, the cases run with each configuration's own code;
-from each run's `result.json`):
+**Cost per investigation** (mean over the nine cases run with both configurations: per_class-0, 1 and 4–10; from
+each run's `result.json`):
 
 | | Baseline | Compact |
 |---|---|---|
-| Tokens | 15,124 | 15,659 |
-| LLM turns | 5.6 | 7.2 |
-| Executed tool calls | 4.8 | 5.2 |
-| Wall time (s) | 163.2 | 126.0 |
-| of which waiting for quota (s) | 156.5 | 119.0 |
-| Total energy (J, CPU + RAM) | 1,643 | 1,271 |
-| CPU energy (J) | 11.03 | 10.47 |
-| CPU time of the process (s) | 2.81 | 2.66 |
+| Tokens | 16,405 | 17,208 |
+| LLM turns | 5.9 | 7.7 |
+| Executed tool calls | 5.0 | 5.2 |
+| Rejected tool calls | 0.0 | 1.7 |
+| Wall time (s) | 182.0 | 153.1 |
+| of which waiting for quota (s) | 175.3 | 145.3 |
+| Total energy (J, CPU + RAM) | 1,832 | 1,543 |
+| CPU energy (J) | 12.20 | 11.59 |
+| CPU time of the process (s) | 3.11 | 2.95 |
 
-The compact runs used about 23% less total energy, mostly because they spent less time waiting for quota. CPU energy
-fell about 5%. Tokens and LLM turns rose. Every compact run first asked `inspect_traffic` for `top_k` = 5. That value
-is outside the compact range (1–1), so the call was rejected and cost an extra turn. The range is not shown in the
-prompt (Section 6).
+The compact runs used about 16% less total energy, mostly because they spent less time waiting for quota. CPU energy
+fell about 5%. Tokens rose about 5% and LLM turns by almost two per case. Every compact run first asked
+`inspect_traffic` for `top_k` = 5, and seven of nine also asked `retrieve_security_knowledge` for `k` = 2. Both values
+are outside the compact ranges (1–1), so the calls were rejected and each cost an extra turn. The ranges are not shown
+in the prompt (Section 6).
 
 ### 9.3 Controlled experiments
 
@@ -529,12 +536,12 @@ Each case injects one fault or limit (from `cases.json`) into a flow the detecto
 
 | Case | Injected condition | What happened (from the trace) | Status |
 |---|---|---|---|
-| [tool_failure_transient-0](agent-harness/demo/tool_failure_transient-0/traces/tool_failure_transient-0.json) | `explain_prediction` fails on its first call only | The agent saw the error and retried; the retry succeeded. It then made more explain and retrieval calls until the harness token budget (24,000) ran out, so the run ended with the harness fallback `insufficient_evidence`. | incomplete, `token_budget_exhausted` |
-| [tool_failure_permanent-0](agent-harness/demo/tool_failure_permanent-0/traces/tool_failure_permanent-0.json) | `explain_prediction` fails on every call | The tool was disabled after two failures, and both failures are recorded. The agent finished with its own answer, benign (medium), and listed the missing explanation as a limitation. | incomplete, `required_tool_unavailable:explain_prediction` |
-| [budget-0](agent-harness/demo/budget-0/traces/budget-0.json) | `max_tool_calls` = 2 | After two tool calls the agent's early final answer was rejected. Its next tool request was refused with `TOOL_BUDGET_EXHAUSTED`. It then answered benign (medium) with the evidence it had. | incomplete, `tool_call_budget_exhausted` |
+| [tool_failure_transient-0](../agent-harness/demo/tool_failure_transient-0/traces/tool_failure_transient-0.json) | `explain_prediction` fails on its first call only | The agent saw the error and retried; the retry succeeded. It then made more explain and retrieval calls until the harness token budget (24,000) ran out, so the run ended with the harness fallback `insufficient_evidence`. | incomplete, `token_budget_exhausted` |
+| [tool_failure_permanent-0](../agent-harness/demo/tool_failure_permanent-0/traces/tool_failure_permanent-0.json) | `explain_prediction` fails on every call | The tool was disabled after two failures, and both failures are recorded. The agent finished with its own answer, benign (medium), and listed the missing explanation as a limitation. | incomplete, `required_tool_unavailable:explain_prediction` |
+| [budget-0](../agent-harness/demo/budget-0/traces/budget-0.json) | `max_tool_calls` = 2 | After two tool calls the agent's early final answer was rejected. Its next tool request was refused with `TOOL_BUDGET_EXHAUSTED`. It then answered benign (medium) with the evidence it had. | incomplete, `tool_call_budget_exhausted` |
 
 In every case the harness handled the fault deterministically, recorded it in the trace and ended the run cleanly. All
-26 recorded traces pass `verify_trace.py`.
+27 recorded traces pass `verify_trace.py`.
 
 ---
 
@@ -548,7 +555,7 @@ Every run writes two files into its `--out_dir`:
     traces/<case_id>.json       the full trace: prompt, every model turn, every tool call and result, evidence
 ```
 
-Example: [`agent-harness/exp/baseline/r1/per_class-7/`](agent-harness/exp/baseline/r1/per_class-7). Run the
+Example: [`agent-harness/exp/baseline/r1/per_class-7/`](../agent-harness/exp/baseline/r1/per_class-7). Run the
 commands below from `agent-harness/`.
 
 ### 10.1 `result.json`
@@ -699,7 +706,8 @@ python random_forrest_v1.py --file "$DATA" --label_col attack_category --benign_
 ### 11.4 Cases
 
 `netslabs/artifacts_demo/cases.json` is already in the repository. Only regenerate it after retraining on different
-data, because the case IDs in Section 9 refer to this file:
+data, because the case IDs in Section 9 refer to this file. Regenerating also replaces the hand-picked `per_class-14`
+and `per_class-15` (Section 9.2):
 
 ```bash
 cd ../agent-harness
@@ -744,9 +752,10 @@ If the code or detector changed since the recording, it stops with
 
 The Random Forest detector performs well on known traffic: test macro-F1 0.904, near-perfect DoS and probe detection,
 and most errors between benign and bruteforce. On attack types it never saw in training, macro-F1 falls to 0.524. The
-agent harness complements the detector where it is weakest. It turned two of the four attacks the detector missed as
-benign into alerts and kept benign flows benign, though it also dropped one detector alert to benign. Every answer is
-traceable to stored, hashed tool results.
+agent harness complements the detector where it is weakest. Of six attacks the detector missed as benign, the baseline
+agent raised three as alerts. It never turned a detector alert into benign and raised no false alarm on the benign
+flows. The compact configuration cost about 16% less energy but gave less precise verdicts. Every answer is traceable
+to stored, hashed tool results.
 
 **Limitations**
 
@@ -756,7 +765,7 @@ traceable to stored, hashed tool results.
 - **Knowledge base:** 16 short hand-written summaries of public guidance. A richer base (attack signatures, protocol
   documentation, historical incident data) would give the agent more evidence to reason with.
 - **Energy:** modelled process-level CPU and RAM energy only. LLM inference is outside the boundary.
-- **Sample size:** 14 investigated cases per configuration at most, one run each.
+- **Sample size:** 14 baseline and 9 compact cases, one run each; two of the cases were picked by hand.
 
 ---
 
