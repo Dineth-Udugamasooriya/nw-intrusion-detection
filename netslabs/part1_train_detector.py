@@ -1,23 +1,3 @@
-"""
-Part 1: Lightweight intrusion detector for NetsLab-5GORAN-IDD.
-
-Usage:
-    python part1_train_detector.py --data_dir ./data --label_col <label column> \
-        --benign_label Benign --n_attack 3 --max_per_class 50000
-
-Run once with --inspect to see columns, label distribution and candidate
-group/time columns, then set the arguments accordingly.
-
-Design choices (state these as hypotheses/justifications in your report):
-- Only benign + the N largest attack classes are kept (documented in meta.json).
-- Exact duplicate rows are dropped BEFORE splitting (limits duplicate leakage).
-- If a flow/session/time column exists, split by group or by time so that
-  related rows never appear in both train and test. Otherwise stratified split
-  (document this as a limitation).
-- All preprocessing and benign reference statistics are fit on TRAIN only.
-- Imbalance: class_weight="balanced" + capped per-class sampling.
-- Model: Random Forest (small, fast, gives feature importances/explanations).
-"""
 import argparse, glob, json, os
 import numpy as np
 import pandas as pd
