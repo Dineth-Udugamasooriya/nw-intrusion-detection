@@ -76,6 +76,12 @@ Or download it in a browser from https://www.kaggle.com/datasets/netslabdemo/net
 https://netslab.ucd.ie/netslab-5g-oran-idd/) and copy `Network_Dataset.csv` into `netslabs/`. If the file ends up in a
 subfolder, change `DATA` in the next section. Do not commit the Kaggle token or the dataset.
 
+Or you can download it using the command below inside the netslabs folder (point your kaggle cache location to the current folder before executing this command)
+
+```bash
+python download_data.py
+```
+
 ---
 
 ## 3. Train the detector
