@@ -103,38 +103,35 @@ print(d.groupby(["attack_category", "attack_type"]).size())
 EOF
 ```
 
-### 3.1 Stratified split (used for smoke tests)
+To train the detector, run either the stratified command or the holout command with your preferred split. To get the agent results, I used the stratified split.
+
+`Important` - Run the commands below inside the `netslabs` folder
+
+### 3.1 Stratified split (default)
 
 ```bash
-/usr/bin/time -v python part1_train_detector.py \
+python random_forrest_v1.py \
   --file "$DATA" \
   --label_col attack_category --benign_label benign \
   --attack_labels dos probe bruteforce \
   --max_per_class 100000 \
-  --split stratified --seed 42 \
-  --out_dir ../netslabs/artifacts_strat 2>&1 | tee ../netslabs/train_strat.log
+  --out_dir ../netslabs/artifacts_strat 
 ```
 
 ### 3.2 Hold-out attack types (used for the experiment and the demo)
 
 This keeps `slowloris`, `portscan_udp` and `ftp` out of training, so the test split contains attack variants the
-detector has never seen. The output folder is `artifacts_demo`, which is the folder every later command uses.
+detector has never seen. The output folder is `artifacts_demo`
 
 ```bash
-/usr/bin/time -v python part1_train_detector.py \
+python random_forrest_v1.py \
   --file "$DATA" \
   --label_col attack_category --benign_label benign \
   --attack_labels dos probe bruteforce \
   --max_per_class 100000 \
   --split holdout_type --holdout_types slowloris portscan_udp ftp --seed 42 \
-  --out_dir ../netslabs/artifacts_demo 2>&1 | tee ../netslabs/train_demo.log
+  --out_dir ../netslabs/artifacts_holdout
 ```
-
-`/usr/bin/time -v` records the training time and peak memory (the "setup cost, reported separately" requirement).
-If you use the tuned (grid-search) version of the script the arguments are the same; the log then also contains the
-tuning table. The model ID changes with every retrain, so retrain **before** creating the cases and **before** the
-experiment. If your detector already lives in another folder (for example one trained earlier), replace
-`artifacts_demo` with that folder name in every later command.
 
 ### 3.3 Check the artifacts
 
@@ -268,6 +265,23 @@ mkdir -p exp/_discarded && mv runs/groq/per_class-0 exp/_discarded/per_class-0
 ```
 
 - Do not rerun a case only because the answer was wrong or abstained: those are results.
+
+### 5.4 Replay a recorded run (no API, no quota)
+
+Re-runs an earlier run from its stored trace, using the model replies recorded in it instead of calling Groq:
+
+```bash
+python run_investigation.py --art_dir ../netslabs/artifacts_demo --split test \
+  --case_id per_class-0 \
+  --backend replay --replay_dir runs/groq/per_class-0/traces \
+  --energy --out_dir runs_demo/replay/per_class-0
+```
+
+- The recorded replies and token counts come from runs/groq/per_class-0. The detector, tools, SHAP, retrieval, budgets, evidence IDs, hashes and validation all run live again, so the result is a new run folder in seconds.
+- --case_id must be the case that was recorded in --replay_dir, and the artifacts must be the ones that made it.
+- Check that it reproduced the original answer (only the run ID, backend line and timings differ)
+
+If the code or data changed since the recording (for example a retrained detector), the replay stops with `replay exhausted: this run diverged`
 
 ---
 
