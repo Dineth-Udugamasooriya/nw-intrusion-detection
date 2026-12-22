@@ -240,31 +240,9 @@ The compact `agent_harness.py` and `run_investigation.py` only remove progress m
 the tool order, the arguments and any follow-up calls. The harness only validates, executes, enforces budgets and
 records.
 
-```mermaid
-flowchart TD
-    S["Start: system prompt + ALERT message with the row_id"] --> B{"Budget left?<br/>time, LLM turns, tokens"}
-    B -- no --> OUT
-    B -- yes --> L["LLM call (one turn)"]
-    L -- request failed --> OUT
-    L --> P{"Parse ONE JSON object"}
-    P -- unparsable --> IV["INVALID_OUTPUT message<br/>invalid_actions + 1"] --> B
-    P -- "action = tool" --> V{"Validate tool name and args"}
-    V -- invalid --> RJ["TOOL_RESULT ok=false<br/>invalid_actions + 1"] --> B
-    V -- valid --> D{"Tool disabled?"}
-    D -- yes --> RJ2["TOOL_RESULT ok=false<br/>tool_disabled"] --> B
-    D -- no --> C{"Identical earlier<br/>successful call?"}
-    C -- yes --> CH["Reuse result, mark cached"] --> FB
-    C -- no --> TB{"Tool-call budget left?"}
-    TB -- no --> TBX["TOOL_BUDGET_EXHAUSTED<br/>model must answer now"] --> B
-    TB -- yes --> X["Execute tool<br/>evidence IDs cN.En + SHA-256"]
-    X -- fails --> F["TOOL_RESULT ok=false<br/>2 failures: tool disabled"] --> B
-    X -- ok --> FB["TOOL_RESULT + evidence list<br/>+ BUDGET (calls and turns left)"] --> B
-    P -- "action = final" --> FV{"Assessment valid and every<br/>available required tool succeeded?"}
-    FV -- "no, rejections left" --> FR["FINAL_REJECTED + reasons"] --> B
-    FV -- "yes, or no rejections left" --> ACC["Accept final answer"] --> OUT
-    OUT["Outcome: agent answer or harness fallback<br/>status completed / incomplete"] --> T["Write traces/case_id.json"]
-    T --> R["run_investigation.py: verify trace, write result.json"]
-```
+![Investigation Loop](diagrams/fig5_investigation_loop.png)
+
+*Figure 3 – Investigation Loop*
 
 **Budgets** (`Budget` in `agent_harness.py`; the first four can be changed on the command line, and a case can
 override them):
@@ -356,7 +334,7 @@ ID built from it (`c3.E1`, `c3.E2`, …), with a `kind`, a JSON-pointer `path` i
 
 ![Evidence ID creation](diagrams/fig3_evidence_id_creation.png)
 
-*Figure 3 – Evidence ID creation*
+*Figure 4 – Evidence ID creation*
 
 | Tool | Evidence items (`kind` → `path`) |
 |---|---|
@@ -371,7 +349,7 @@ valid trace shows that citations resolve to stored results, not that each senten
 
 ![Evidence ID verification](diagrams/fig4_evidence_id_verification.png)
 
-*Figure 4 – Evidence ID verification*
+*Figure 5 – Evidence ID verification*
 
 `verify_trace.py` checks:
 
